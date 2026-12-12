@@ -5,6 +5,9 @@ export function errorHandler(err, req, res, next){
     const status = err.status || 500;
     console.error(err);
     res.status(status).json({
-        message: status < 500 ? err.message : "Something went wrong on the server" 
+        message:
+            status < 500 || status === 503
+                ? err.message
+                : "Something went wrong on the server"
     });
 }

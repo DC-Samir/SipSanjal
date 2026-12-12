@@ -7,9 +7,26 @@ import { ensureDatabase, testConnection } from "./src/config/db.js";
 import { initDb } from "./src/config/initDb.js";
 import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/authRoutes.js"
+import { protect } from "./src/middleware/authMiddleware.js";
+import cors from "cors";
 
 const app = express();
 const PORT = 8000;
+const clientUrl = new URL(process.env.CLIENT_URL);
+const allowedOrigins = new Set([clientUrl.origin]);
+if (clientUrl.hostname === "localhost" || clientUrl.hostname === "127.0.0.1") {
+  const loopbackAlias = new URL(clientUrl);
+  loopbackAlias.hostname =
+    clientUrl.hostname === "localhost" ? "127.0.0.1" : "localhost";
+  allowedOrigins.add(loopbackAlias.origin);
+}
+
+app.use(
+  cors({
+    origin: [...allowedOrigins],
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 app.use(cookieParser());
@@ -33,7 +50,7 @@ app.get("/api/about", (req, res) => {
   });
 });
 
-app.use("/api/students", studentsRoutes);
+app.use("/api/students",protect, studentsRoutes);
 app.use("/api/auth", authRoutes);
 
 app.use(notFound);

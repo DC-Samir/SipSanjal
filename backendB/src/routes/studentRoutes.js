@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { getStudents, getStudentsById,createStudent, updateStudent,deleteStudents } from "../controllers/studentControllers.js";
-
 const router = Router();
 
 router.get("/", getStudents);
