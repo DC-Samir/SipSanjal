@@ -1,23 +1,15 @@
-import Container from "./container";
-import { Link } from "react-router-dom";
-const year = new Date().getFullYear();
+import Container from "./Container";
+
 export default function Footer() {
   return (
-    <footer id="contact" className="border-t border-slate-200 bg-slate-50 py-8">
+    <footer className="py-3">
       <Container
-        className="flex flex-col items-center gap-2 text-center text-sm
-text-slate-600 sm:flex-row sm:justify-between sm:text-left"
+        maxWidth="1200px"
+        className="px-4 text-[9px] text-slate-500"
       >
-        <p>CampusHub, a Campus Management System</p>
-        <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-5">
-          <Link
-            to="/terms-and-conditions"
-            className="font-medium text-brand-700 hover:text-brand-900"
-          >
-            Terms and Conditions
-          </Link>
-          <p>&copy; {year} All rights reserved</p>
-        </div>
+        <p>
+          © 2026 SipSanjaal · Hospitality Experience &amp; Recruitment Platform
+        </p>
       </Container>
     </footer>
   );

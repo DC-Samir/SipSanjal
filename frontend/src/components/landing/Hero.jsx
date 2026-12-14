@@ -1,33 +1,31 @@
-import Container from "../layout/container";
-import Button from "../ui/Button";
+import Container from "../layout/Container";
 import { Link } from "react-router-dom";
+
 export default function Hero() {
   return (
-    <section id="top" className="bg-linear-to-b from-brand-50 to-white">
-      <Container className="py-16 text-center sm:py-24">
-        <p
-          className="inline-block bg-brand-100 px-3 py-1 text-sm
-font-semibold text-brand-700"
-        >
-          Campus Management System
-        </p>
-        <h1
-          className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900
-sm:text-5xl lg:text-6xl"
-        >
-          Run your campus from one place
+    <section id="top">
+      <Container maxWidth="1200px" className="px-4 pt-7 sm:pt-8">
+        <h1 className="text-[25px] font-bold leading-tight tracking-tight text-slate-600 sm:text-[27px]">
+          Your hospitality career, verified and portable.
         </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-slate-600">
-          Manage students, courses and assignments with a fast, secure and easy
-          to use portal that works on every screen.
+        <p className="mt-2 text-[11px] leading-[1.5] text-slate-400">
+          SipSanjaal connects hospitality professionals with employers through
+          a structured Hospitality Experience Passport of roles, skills and
+          certifications.
         </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <Button as={Link} to="/register" className="sm:min-w-44">
-            Get started
-          </Button>
-          <Button as="a" href="#features" variant="outline">
-            See features
-          </Button>
+        <div className="mt-2 flex flex-col items-start gap-2 min-[420px]:flex-row">
+          <Link
+            to="/opportunities"
+            className="inline-flex min-h-6 items-center justify-center rounded-md bg-brand-500 px-3 py-1 text-[10px] font-semibold text-white hover:bg-brand-600"
+          >
+            Find Hospitality Opportunities
+          </Link>
+          <Link
+            to="/passport"
+            className="inline-flex min-h-6 items-center justify-center rounded-md bg-accent-500 px-3 py-1 text-[10px] font-semibold text-white hover:bg-[#b8782d]"
+          >
+            Build Your Experience Passport
+          </Link>
         </div>
       </Container>
     </section>
