@@ -10,7 +10,7 @@ import authRoutes from "./src/routes/authRoutes.js"
 import { protect } from "./src/middleware/authMiddleware.js";
 import cors from "cors";
 
-const app = express();
+const app = express();8
 const PORT = 8000;
 const clientUrl = new URL(process.env.CLIENT_URL);
 const allowedOrigins = new Set([clientUrl.origin]);
