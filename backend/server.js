@@ -8,9 +8,28 @@ import { initDb } from "./src/config/initDb.js";
 import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/authRoutes.js"
 import { protect } from "./src/middleware/authMiddleware.js";
+<<<<<<< HEAD:backendB/server.js
+=======
+import cors from "cors";
+>>>>>>> 8ca6c353a5dc01fee60d73bf5e486a4c8ea97c81:backend/server.js
 
-const app = express();
+const app = express();8
 const PORT = 8000;
+const clientUrl = new URL(process.env.CLIENT_URL);
+const allowedOrigins = new Set([clientUrl.origin]);
+if (clientUrl.hostname === "localhost" || clientUrl.hostname === "127.0.0.1") {
+  const loopbackAlias = new URL(clientUrl);
+  loopbackAlias.hostname =
+    clientUrl.hostname === "localhost" ? "127.0.0.1" : "localhost";
+  allowedOrigins.add(loopbackAlias.origin);
+}
+
+app.use(
+  cors({
+    origin: [...allowedOrigins],
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 app.use(cookieParser());
