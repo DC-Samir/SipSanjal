@@ -21,6 +21,8 @@ if (clientUrl.hostname === "localhost" || clientUrl.hostname === "127.0.0.1") {
   allowedOrigins.add(loopbackAlias.origin);
 }
 
+app.use(logger);
+
 app.use(
   cors({
     origin: [...allowedOrigins],
@@ -30,7 +32,6 @@ app.use(
 
 app.use(express.json());
 app.use(cookieParser());
-app.use(logger);
 
 app.get("/", (req, res) => {
   res.send("Backend says hello to you!");

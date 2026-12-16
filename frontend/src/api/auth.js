@@ -1,4 +1,4 @@
-import { api } from "./Client";
+import { api } from "./client";
 
 export function registerUser(details) {
   return api("/auth/register", { method: "POST", body: details });
@@ -15,9 +15,25 @@ export function getCurrentUser() {
 export function requestPasswordReset(email) {
   return api("/auth/forgot-password", { method: "POST", body: { email } });
 }
-export function resetPassword(token, password) {
+export function verifyPasswordResetOtp(email, otp) {
+  return api("/auth/verify-reset-otp", {
+    method: "POST",
+    body: { email, otp },
+  });
+}
+export function resendPasswordResetOtp(email) {
+  return api("/auth/resend-reset-otp", {
+    method: "POST",
+    body: { email },
+  });
+}
+export function resetPasswordWithAuthorization(
+  resetAuthorization,
+  password,
+  confirmPassword,
+) {
   return api("/auth/reset-password", {
     method: "POST",
-    body: { token, password },
+    body: { resetAuthorization, password, confirmPassword },
   });
 }

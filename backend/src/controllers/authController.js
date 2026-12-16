@@ -1,15 +1,22 @@
-import { createHash, randomBytes } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  randomInt,
+} from "node:crypto";
 import bcrypt from "bcryptjs";
 import { AppError } from "../utils/AppError.js";
 import {
   validateForgotPassword,
   validateLogin,
   validateRegister,
+  validateResetOtp,
   validateResetPassword,
 } from "../utils/validator.js";
 import {
   getSmtpConfig,
-  sendPasswordResetEmail,
+  sendPasswordResetOtpEmail,
+  verifySmtpConnection,
 } from "../utils/passwordResetEmail.js";
 import {
   signToken,
@@ -19,13 +26,81 @@ import {
 } from "../utils/token.js";
 import {
   createUser,
-  deletePasswordResetToken,
+  deletePasswordResetOtp,
   findByEmail,
   findById,
-  hasValidPasswordResetToken,
-  resetPasswordWithToken,
-  savePasswordResetToken,
+  hasValidOtpResetAuthorization,
+  issuePasswordResetOtp,
+  resetPasswordWithOtpAuthorization,
+  verifyPasswordResetOtp,
 } from "../models/userModel.js";
+
+const RESET_OTP_COOLDOWN_SECONDS = 60;
+const RESET_OTP_TTL_SECONDS = 5 * 60;
+const RESET_AUTHORIZATION_TTL_SECONDS = 10 * 60;
+const RESET_REQUEST_MESSAGE =
+  "If an account exists for that email, a password reset code will be sent shortly.";
+const INVALID_RESET_OTP_MESSAGE = "The reset code is invalid or expired";
+
+function getResetOtpSecret() {
+  if (!process.env.JWT_SECRET) {
+    throw new AppError(
+      "Password reset is not configured. Contact the site administrator.",
+      503,
+    );
+  }
+  return process.env.JWT_SECRET;
+}
+
+function hashResetOtp(userId, otp, secret) {
+  return createHmac("sha256", secret)
+    .update(`${userId}:${otp}`)
+    .digest("hex");
+}
+
+async function sendResetOtp(email) {
+  const smtpConfig = getSmtpConfig();
+  const otpSecret = getResetOtpSecret();
+  try {
+    await verifySmtpConnection(smtpConfig);
+  } catch (verificationError) {
+    console.error(
+      "Password reset SMTP verification failed:",
+      verificationError?.code || "unknown error",
+    );
+    throw new AppError(
+      "Password reset email is unavailable. Contact the site administrator.",
+      503,
+    );
+  }
+
+  const user = await findByEmail(email);
+  if (!user) {
+    return;
+  }
+
+  const otp = randomInt(0, 1_000_000).toString().padStart(6, "0");
+  const otpHash = hashResetOtp(user.id, otp, otpSecret);
+  const issued = await issuePasswordResetOtp(
+    user.id,
+    otpHash,
+    RESET_OTP_TTL_SECONDS,
+    RESET_OTP_COOLDOWN_SECONDS,
+  );
+  if (!issued) {
+    return;
+  }
+
+  try {
+    await sendPasswordResetOtpEmail(smtpConfig, email, otp);
+  } catch (deliveryError) {
+    await deletePasswordResetOtp(user.id, otpHash);
+    console.error(
+      "Password reset OTP email delivery failed:",
+      deliveryError?.code || "unknown error",
+    );
+  }
+}
 
 export async function register(req, res) {
   const error = validateRegister(req.body);
@@ -39,7 +114,21 @@ export async function register(req, res) {
     throw new AppError("Email already registered", 409);
   }
   const passwordHash = await bcrypt.hash(req.body.password, 10);
-  const user = await createUser(name, email, passwordHash);
+  let user;
+  try {
+    user = await createUser(
+      name,
+      email,
+      passwordHash,
+      req.body.profileType,
+      req.body.termsAccepted,
+    );
+  } catch (error) {
+    if (error.code === "23505") {
+      throw new AppError("Email already registered", 409);
+    }
+    throw error;
+  }
   res.status(201).json({ message: "Registered successfully", user });
 }
 
@@ -49,34 +138,60 @@ export async function forgotPassword(req, res) {
     throw new AppError(error, 400);
   }
 
-  const smtpConfig = getSmtpConfig();
+  const email = req.body.email.trim().toLowerCase();
+  await sendResetOtp(email);
+  res.json({
+    message: RESET_REQUEST_MESSAGE,
+    resendAfterSeconds: RESET_OTP_COOLDOWN_SECONDS,
+  });
+}
+
+export async function resendResetOtp(req, res) {
+  const error = validateForgotPassword(req.body);
+  if (error) {
+    throw new AppError(error, 400);
+  }
+
+  const email = req.body.email.trim().toLowerCase();
+  await sendResetOtp(email);
+  res.json({
+    message: RESET_REQUEST_MESSAGE,
+    resendAfterSeconds: RESET_OTP_COOLDOWN_SECONDS,
+  });
+}
+
+export async function verifyResetOtp(req, res) {
+  const error = validateResetOtp(req.body);
+  if (error) {
+    throw new AppError(error, 400);
+  }
+
+  const otpSecret = getResetOtpSecret();
   const email = req.body.email.trim().toLowerCase();
   const user = await findByEmail(email);
-  if (user) {
-    const token = randomBytes(32).toString("hex");
-    const tokenHash = createHash("sha256").update(token).digest("hex");
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
-    await savePasswordResetToken(user.id, tokenHash, expiresAt);
-    const resetUrl = new URL("/reset-password", smtpConfig.clientUrl);
-    resetUrl.searchParams.set("token", token);
+  if (!user) {
+    throw new AppError(INVALID_RESET_OTP_MESSAGE, 400);
+  }
 
-    try {
-      await sendPasswordResetEmail(smtpConfig, email, resetUrl.toString());
-    } catch (deliveryError) {
-      await deletePasswordResetToken(tokenHash);
-      console.error(
-        "Password reset email delivery failed:",
-        deliveryError.message,
-      );
-      throw new AppError(
-        "Unable to send the reset email. Please try again later.",
-        503,
-      );
-    }
+  const otpHash = hashResetOtp(user.id, req.body.otp, otpSecret);
+  const resetAuthorization = randomBytes(32).toString("hex");
+  const resetTokenHash = createHash("sha256")
+    .update(resetAuthorization)
+    .digest("hex");
+  const verified = await verifyPasswordResetOtp(
+    user.id,
+    otpHash,
+    resetTokenHash,
+    RESET_AUTHORIZATION_TTL_SECONDS,
+  );
+  if (!verified) {
+    throw new AppError(INVALID_RESET_OTP_MESSAGE, 400);
   }
 
   res.json({
-    message: "If an account exists for that email, a reset link has been sent.",
+    message: "Reset code verified. Choose a new password.",
+    resetAuthorization,
+    expiresInSeconds: RESET_AUTHORIZATION_TTL_SECONDS,
   });
 }
 
@@ -86,15 +201,26 @@ export async function resetPassword(req, res) {
     throw new AppError(error, 400);
   }
 
-  const tokenHash = createHash("sha256").update(req.body.token).digest("hex");
-  if (!(await hasValidPasswordResetToken(tokenHash))) {
-    throw new AppError("This reset link is invalid or expired", 400);
+  const resetTokenHash = createHash("sha256")
+    .update(req.body.resetAuthorization)
+    .digest("hex");
+  if (!(await hasValidOtpResetAuthorization(resetTokenHash))) {
+    throw new AppError(
+      "The password reset authorization is invalid or expired",
+      400,
+    );
   }
 
   const passwordHash = await bcrypt.hash(req.body.password, 10);
-  const updated = await resetPasswordWithToken(tokenHash, passwordHash);
+  const updated = await resetPasswordWithOtpAuthorization(
+    resetTokenHash,
+    passwordHash,
+  );
   if (!updated) {
-    throw new AppError("This reset link is invalid or expired", 400);
+    throw new AppError(
+      "The password reset authorization is invalid or expired",
+      400,
+    );
   }
 
   res.json({ message: "Password updated successfully" });
@@ -113,15 +239,18 @@ export async function login(req, res) {
   if (!user || !passwordMatches) {
     throw new AppError("Invalid email or password", 401);
   }
-  const token = signToken(user.id);
+  const token = signToken(user.id, user.role);
   res.cookie(COOKIE_NAME, token, cookieOptions);
   res.json({
     message: "Logged in successfully",
+    token,
     user: {
       id: user.id,
       name: user.name,
       email: user.email,
       role: user.role,
+      profile_type: user.profile_type,
+      created_at: user.created_at,
     },
   });
 }

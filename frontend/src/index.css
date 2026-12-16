@@ -14,3 +14,58 @@
 html {
   scroll-behavior: smooth;
 }
+
+body {
+  background-color: var(--color-white);
+  color: var(--color-slate-900);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-slate-50: #111827;
+  --color-slate-100: #1f2937;
+  --color-slate-200: #334155;
+  --color-slate-300: #475569;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #a8b4c5;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #dbe4ef;
+  --color-slate-900: #f1f5f9;
+  --color-brand-50: #1e293b;
+  --color-brand-100: #334155;
+  --color-brand-500: #53739d;
+  --color-brand-600: #426a9f;
+  --color-brand-700: #5276a4;
+  --color-brand-900: #dce8f8;
+}
+
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .bg-white {
+  background-color: #1b2635;
+}
+
+:root[data-theme="dark"] [class~="bg-[#f5f6fb]"] {
+  background-color: #111827;
+}
+
+:root[data-theme="dark"] [class~="bg-[#f5f6fa]"] {
+  background-color: #263345;
+}
+
+:root[data-theme="dark"] [class~="border-[#e1e6ef]"],
+:root[data-theme="dark"] [class~="border-[#e1e5ee]"] {
+  border-color: #3b4a5e;
+}
+
+:root[data-theme="dark"] [class~="text-[#111d35]"],
+:root[data-theme="dark"] [class~="text-[#172744]"] {
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] [class~="text-[#17345d]"] {
+  color: #a9c5ed;
+}
+
+:root[data-theme="dark"] [class~="accent-[#17345d]"] {
+  accent-color: #a9c5ed;
+}

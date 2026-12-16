@@ -1,18 +1,35 @@
+import { Link } from "react-router-dom";
+
 export default function AuthCard({ title, subtitle, children, footer }) {
   return (
     <div
-      className="flex min-h-[calc(100vh-4rem)] items-start justify-center
-bg-slate-50 px-4 py-8 sm:items-center sm:py-12"
+      className="flex min-h-[calc(100vh-7rem)] items-center justify-center
+bg-[#f5f6fb] px-4 py-8"
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-sm ring-1
-ring-slate-200 sm:p-8"
+        className="w-full max-w-[294px] rounded-[10px] border border-[#e1e5ee]
+bg-white p-5"
       >
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        <p className="mt-1 text-slate-600">{subtitle}</p>
-        <div className="mt-6">{children}</div>
+        <Link
+          to="/"
+          className="mb-2 flex items-center gap-1.5 text-[13px] font-bold
+leading-[18px] text-[#17345d]"
+        >
+          <span className="flex size-[18px] items-center justify-center
+rounded-[5px] bg-[#17345d] text-[10px] leading-none text-white">
+            S
+          </span>
+          SipSanjaal
+        </Link>
+        <h1 className="text-[16px] font-bold leading-5 text-[#172744]">
+          {title}
+        </h1>
+        <p className="mt-1 text-[10px] leading-[14px] text-slate-500">
+          {subtitle}
+        </p>
+        <div className="mt-2">{children}</div>
         {footer && (
-          <p className="mt-6 text-center text-sm text-slate-600">{footer}</p>
+          <p className="mt-2 text-[10px] leading-4 text-slate-500">{footer}</p>
         )}
       </div>
     </div>

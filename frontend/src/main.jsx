@@ -5,6 +5,9 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
 import AuthProvider from "./context/AuthProivder.jsx";
 
+document.documentElement.dataset.theme =
+  localStorage.getItem("sipsanjaal-theme") === "dark" ? "dark" : "light";
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import pool from "../config/db.js";
 export async function createUsersTable() {
   const client = await pool.connect();
@@ -9,14 +10,17 @@ export async function createUsersTable() {
         name VARCHAR(100) NOT NULL,
         email VARCHAR(255) UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
-        role VARCHAR(20) NOT NULL DEFAULT 'student'
-          CHECK (role IN ('admin', 'teacher', 'student')),
+        role VARCHAR(20) NOT NULL DEFAULT 'USER',
+        profile_type VARCHAR(20),
         created_at TIMESTAMP NOT NULL DEFAULT NOW(),
         terms_accepted_at TIMESTAMPTZ
       )
     `);
     await client.query(
       "ALTER TABLE users ADD COLUMN IF NOT EXISTS name VARCHAR(100)",
+    );
+    await client.query(
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_type VARCHAR(20)",
     );
 
     const legacyTables = await client.query(`
@@ -70,27 +74,40 @@ export async function createUsersTable() {
     await client.query(`
       UPDATE users
       SET role = CASE
-        WHEN LOWER(role) = 'admin' THEN 'admin'
-        WHEN LOWER(role) = 'teacher' THEN 'teacher'
-        ELSE 'student'
+        WHEN LOWER(role) = 'admin' THEN 'ADMIN'
+        ELSE 'USER'
       END
     `);
-    await client.query("ALTER TABLE users ALTER COLUMN role SET DEFAULT 'student'");
+    await client.query("ALTER TABLE users ALTER COLUMN role SET DEFAULT 'USER'");
     await client.query(`
       ALTER TABLE users
       ADD CONSTRAINT users_role_check
-      CHECK (role IN ('admin', 'teacher', 'student'))
+      CHECK (role IN ('ADMIN', 'USER'))
+    `);
+    await client.query(`
+      ALTER TABLE users
+      DROP CONSTRAINT IF EXISTS users_profile_type_check
+    `);
+    await client.query(`
+      ALTER TABLE users
+      ADD CONSTRAINT users_profile_type_check
+      CHECK (profile_type IN ('PROFESSIONAL', 'EMPLOYER'))
     `);
     await client.query(`
       ALTER TABLE users
       ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ
     `);
     await client.query(`
-      CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      CREATE TABLE IF NOT EXISTS password_reset_otps (
         user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-        token_hash CHAR(64) NOT NULL UNIQUE,
+        otp_hash VARCHAR(64),
         expires_at TIMESTAMPTZ NOT NULL,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        resend_after TIMESTAMPTZ NOT NULL,
+        attempts SMALLINT NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
+        reset_token_hash VARCHAR(64) UNIQUE,
+        reset_token_expires_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        CHECK ((reset_token_hash IS NULL) = (reset_token_expires_at IS NULL))
       )
     `);
     await client.query("COMMIT");
@@ -102,7 +119,7 @@ export async function createUsersTable() {
   }
 }
 
-const PUBLIC_COLUMNS = "id, name, email, role, created_at";
+const PUBLIC_COLUMNS = "id, name, email, role, profile_type, created_at";
 export async function findByEmail(email) {
   const result = await pool.query("SELECT * FROM users WHERE email = $1", [
     email,
@@ -116,68 +133,201 @@ export async function findById(id) {
   );
   return result.rows[0];
 }
-export async function createUser(name, email, passwordHash) {
+export async function createUser(
+  name,
+  email,
+  passwordHash,
+  profileType,
+  termsAccepted,
+) {
   const result = await pool.query(
-    `INSERT INTO users (name, email, password_hash, terms_accepted_at)
-VALUES ($1, $2, $3, NOW())
+    `INSERT INTO users (
+       name, email, password_hash, role, profile_type, terms_accepted_at
+     )
+     VALUES (
+       $1, $2, $3, 'USER', $4,
+       CASE WHEN $5::boolean THEN NOW() ELSE NULL END
+     )
 RETURNING ${PUBLIC_COLUMNS}`,
-    [name, email, passwordHash],
+    [name, email, passwordHash, profileType, termsAccepted],
   );
   return result.rows[0];
 }
 
-export async function savePasswordResetToken(userId, tokenHash, expiresAt) {
+export async function issuePasswordResetOtp(
+  userId,
+  otpHash,
+  expiresInSeconds,
+  resendCooldownSeconds,
+) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock($1::bigint)", [userId]);
+
+    const existing = await client.query(
+      `SELECT resend_after <= NOW() AS can_resend
+       FROM password_reset_otps
+       WHERE user_id = $1
+       FOR UPDATE`,
+      [userId],
+    );
+    if (existing.rowCount > 0 && !existing.rows[0].can_resend) {
+      await client.query("COMMIT");
+      return false;
+    }
+
+    await client.query(
+      `INSERT INTO password_reset_otps (
+         user_id, otp_hash, expires_at, resend_after, attempts,
+         reset_token_hash, reset_token_expires_at, created_at
+       )
+       VALUES (
+         $1, $2,
+         NOW() + ($3::double precision * INTERVAL '1 second'),
+         NOW() + ($4::double precision * INTERVAL '1 second'),
+         0, NULL, NULL, NOW()
+       )
+       ON CONFLICT (user_id)
+       DO UPDATE SET
+         otp_hash = EXCLUDED.otp_hash,
+         expires_at = EXCLUDED.expires_at,
+         resend_after = EXCLUDED.resend_after,
+         attempts = 0,
+         reset_token_hash = NULL,
+         reset_token_expires_at = NULL,
+         created_at = NOW()`,
+      [userId, otpHash, expiresInSeconds, resendCooldownSeconds],
+    );
+    await client.query("COMMIT");
+    return true;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function deletePasswordResetOtp(userId, otpHash) {
   await pool.query(
-    `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
-     VALUES ($1, $2, $3)
-     ON CONFLICT (user_id)
-     DO UPDATE SET
-       token_hash = EXCLUDED.token_hash,
-       expires_at = EXCLUDED.expires_at,
-       created_at = NOW()`,
-    [userId, tokenHash, expiresAt],
+    "DELETE FROM password_reset_otps WHERE user_id = $1 AND otp_hash = $2",
+    [userId, otpHash],
   );
 }
 
-export async function deletePasswordResetToken(tokenHash) {
-  await pool.query(
-    "DELETE FROM password_reset_tokens WHERE token_hash = $1",
-    [tokenHash],
-  );
+export async function verifyPasswordResetOtp(
+  userId,
+  otpHash,
+  resetTokenHash,
+  resetTokenTtlSeconds,
+) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `SELECT otp_hash, expires_at <= NOW() AS expired, attempts
+       FROM password_reset_otps
+       WHERE user_id = $1
+       FOR UPDATE`,
+      [userId],
+    );
+    if (result.rowCount === 0) {
+      await client.query("COMMIT");
+      return false;
+    }
+
+    const record = result.rows[0];
+    if (
+      !record.otp_hash ||
+      record.attempts >= 5 ||
+      record.expired
+    ) {
+      if (record.otp_hash && record.expired) {
+        await client.query(
+          "UPDATE password_reset_otps SET otp_hash = NULL WHERE user_id = $1",
+          [userId],
+        );
+      }
+      await client.query("COMMIT");
+      return false;
+    }
+
+    const storedHash = Buffer.from(record.otp_hash, "hex");
+    const submittedHash = Buffer.from(otpHash, "hex");
+    const matches =
+      storedHash.length === submittedHash.length &&
+      timingSafeEqual(storedHash, submittedHash);
+
+    if (!matches) {
+      const attempts = record.attempts + 1;
+      await client.query(
+        `UPDATE password_reset_otps
+         SET attempts = $2,
+             otp_hash = CASE WHEN $2 >= 5 THEN NULL ELSE otp_hash END
+         WHERE user_id = $1`,
+        [userId, attempts],
+      );
+      await client.query("COMMIT");
+      return false;
+    }
+
+    await client.query(
+      `UPDATE password_reset_otps
+       SET otp_hash = NULL,
+           reset_token_hash = $2,
+           reset_token_expires_at =
+             NOW() + ($3::double precision * INTERVAL '1 second')
+       WHERE user_id = $1`,
+      [userId, resetTokenHash, resetTokenTtlSeconds],
+    );
+    await client.query("COMMIT");
+    return true;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
-export async function hasValidPasswordResetToken(tokenHash) {
+export async function hasValidOtpResetAuthorization(resetTokenHash) {
   const result = await pool.query(
     `SELECT 1
-     FROM password_reset_tokens
-     WHERE token_hash = $1 AND expires_at > NOW()`,
-    [tokenHash],
+     FROM password_reset_otps
+     WHERE reset_token_hash = $1 AND reset_token_expires_at > NOW()`,
+    [resetTokenHash],
   );
   return result.rowCount > 0;
 }
 
-export async function resetPasswordWithToken(tokenHash, passwordHash) {
+export async function resetPasswordWithOtpAuthorization(
+  resetTokenHash,
+  passwordHash,
+) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const token = await client.query(
       `SELECT user_id
-       FROM password_reset_tokens
-       WHERE token_hash = $1 AND expires_at > NOW()
+       FROM password_reset_otps
+       WHERE reset_token_hash = $1
+         AND reset_token_expires_at > NOW()
        FOR UPDATE`,
-      [tokenHash],
+      [resetTokenHash],
     );
     if (token.rowCount === 0) {
       await client.query("ROLLBACK");
       return false;
     }
 
+    const userId = token.rows[0].user_id;
     await client.query("UPDATE users SET password_hash = $1 WHERE id = $2", [
       passwordHash,
-      token.rows[0].user_id,
+      userId,
     ]);
-    await client.query("DELETE FROM password_reset_tokens WHERE user_id = $1", [
-      token.rows[0].user_id,
+    await client.query("DELETE FROM password_reset_otps WHERE user_id = $1", [
+      userId,
     ]);
     await client.query("COMMIT");
     return true;

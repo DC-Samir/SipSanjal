@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthContext } from "./AuthContext";
 import {
   getCurrentUser,
@@ -9,15 +9,37 @@ import {
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const loginCompleted = useRef(false);
+
   useEffect(() => {
+    let active = true;
     getCurrentUser()
-      .then((data) => setUser(data.user))
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (active && !loginCompleted.current) {
+          setUser(data.user);
+        }
+      })
+      .catch(() => {
+        if (active && !loginCompleted.current) {
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (active && !loginCompleted.current) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
+
   async function login(credentials) {
     const data = await loginUser(credentials);
+    loginCompleted.current = true;
     setUser(data.user);
+    setLoading(false);
   }
   async function register(details) {
     await registerUser(details);
