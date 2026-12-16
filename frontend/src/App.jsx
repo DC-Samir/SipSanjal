@@ -1,0 +1,51 @@
+import Home from "./pages/Home";
+import Layout from "./components/layout/Layout";
+import { Routes, Route } from "react-router-dom";
+import NotFound from "./pages/NotFound";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import VerifyOTP from "./pages/VerifyOTP";
+import ResetPassword from "./pages/ResetPassword";
+import TermsAndConditions from "./pages/TermsAndConditions";
+import { api } from "./api/client";
+import { useEffect } from "react";
+import Dashboard from "./pages/Dashboard";
+import MyExperiences from "./pages/MyExperiences";
+import AddExperience from "./pages/AddExperience";
+import ViewExperience from "./pages/ViewExperience";
+import EditExperience from "./pages/EditExperience";
+import GuestRoute from "./routes/GuestRoute";
+import ProtectedRoute from "./routes/ProtectedRoute";
+export default function App() {
+  useEffect(() => {
+    api("/health").then(console.log).catch(console.error);
+  }, []);
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<Home />} />
+
+        <Route element={<GuestRoute />}>
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/verify-otp" element={<VerifyOTP />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+        </Route>
+        <Route
+          path="/terms-and-conditions"
+          element={<TermsAndConditions />}
+        />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/experiences" element={<MyExperiences />} />
+          <Route path="/experiences/new" element={<AddExperience />} />
+          <Route path="/experiences/:id/edit" element={<EditExperience />} />
+          <Route path="/experiences/:id" element={<ViewExperience />} />
+        </Route>
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}

@@ -1,0 +1,46 @@
+
+const API_URL = import.meta.env.VITE_API_URL;
+const API_TIMEOUT_MS = 15_000;
+
+export async function api(path, { method = "GET", body } = {}) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  let response;
+
+  try {
+    try {
+      response = await fetch(`${API_URL}${path}`, {
+        method,
+        credentials: "include",
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (error.name === "AbortError") {
+        throw new Error("The request timed out. Please try again.");
+      }
+      throw new Error("Cannot reach the server. Is the backend running?");
+    }
+
+    let data;
+
+    try {
+      data = await response.json();
+    } catch (error) {
+      if (error.name === "AbortError") {
+        throw new Error("The request timed out. Please try again.");
+      }
+    }
+
+    if (!response.ok) {
+      const error = new Error(data?.message || "Something went wrong");
+      error.status = response.status;
+      throw error;
+    }
+
+    return data;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
