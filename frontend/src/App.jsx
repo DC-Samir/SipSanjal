@@ -11,6 +11,10 @@ import TermsAndConditions from "./pages/TermsAndConditions";
 import { api } from "./api/client";
 import { useEffect } from "react";
 import Dashboard from "./pages/Dashboard";
+import MyExperiences from "./pages/MyExperiences";
+import AddExperience from "./pages/AddExperience";
+import ViewExperience from "./pages/ViewExperience";
+import EditExperience from "./pages/EditExperience";
 import GuestRoute from "./routes/GuestRoute";
 import ProtectedRoute from "./routes/ProtectedRoute";
 export default function App() {
@@ -35,6 +39,10 @@ export default function App() {
         />
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/experiences" element={<MyExperiences />} />
+          <Route path="/experiences/new" element={<AddExperience />} />
+          <Route path="/experiences/:id/edit" element={<EditExperience />} />
+          <Route path="/experiences/:id" element={<ViewExperience />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>
