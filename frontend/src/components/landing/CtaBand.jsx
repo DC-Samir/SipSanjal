@@ -1,0 +1,2 @@
+import { Link } from "react-router-dom";
+export default function CtaBand(){return <section className="bg-[#102746] px-5 py-16 text-center text-white sm:py-20"><div className="mx-auto max-w-2xl"><h2 className="text-2xl font-bold sm:text-3xl">Ready to make your experience count?</h2><p className="mt-3 text-sm leading-6 text-slate-300">Start building a clearer picture of your hospitality career today.</p><Link to="/register" className="mt-7 inline-flex rounded-md bg-[#d69a43] px-6 py-3 text-sm font-bold text-white">Build Your Passport</Link></div></section>}

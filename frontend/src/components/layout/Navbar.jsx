@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Container from "./Container";
 import Button from "../ui/Button";
 import ThemeToggle from "../ui/ThemeToggle";
@@ -7,6 +7,14 @@ import { useAuth } from "../../hooks/useAuth";
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isHomePage = pathname === "/";
+  const landingLinks = [
+    ["Why SipSanjaal", "why"],
+    ["For whom", "audiences"],
+    ["How it works", "how"],
+    ["FAQs", "faq"],
+  ];
 
   async function handleLogout() {
     await logout();
@@ -28,6 +36,19 @@ export default function Navbar() {
           </span>
           SipSanjaal
         </Link>
+        {isHomePage && (
+          <nav className="hidden items-center gap-5 lg:flex">
+            {landingLinks.map(([label, id]) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                className="text-xs text-slate-600 hover:text-brand-700"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+        )}
         <div className="flex items-center gap-3">
           <ThemeToggle />
           {user ? (

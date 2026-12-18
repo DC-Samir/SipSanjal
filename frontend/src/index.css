@@ -69,3 +69,60 @@ body {
 :root[data-theme="dark"] [class~="accent-[#17345d]"] {
   accent-color: #a9c5ed;
 }
+
+/* Keep the landing page's light surfaces, cards and text readable in dark mode. */
+:root[data-theme="dark"] .landing-page [class~="bg-white"] {
+  background-color: #1b2635;
+}
+
+:root[data-theme="dark"] .landing-page [class*="bg-[#f5f7fa]"] {
+  background-color: #111b29;
+}
+
+:root[data-theme="dark"] .landing-page [class*="bg-slate-50"] {
+  background-color: #243247;
+}
+
+:root[data-theme="dark"] .landing-page [class*="bg-[#e8edf3]"] {
+  background-color: #33445a;
+}
+
+:root[data-theme="dark"] .landing-page [class*="border-rose-100"] {
+  border-color: #713f4b;
+  background-color: #392832;
+}
+
+:root[data-theme="dark"] .landing-page [class*="border-emerald-100"] {
+  border-color: #285748;
+  background-color: #1d3935;
+}
+
+:root[data-theme="dark"] .landing-page [class*="text-[#172744]"],
+:root[data-theme="dark"] .landing-page [class*="text-[#17345d]"] {
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .landing-page [class*="text-[#bd8030]"],
+:root[data-theme="dark"] .landing-page [class*="text-[#c58a37]"] {
+  color: #f0c77f;
+}
+
+:root[data-theme="dark"] .landing-page [class*="text-slate-800"] {
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .landing-page [class*="bg-emerald-50"] {
+  background-color: #1c3a33;
+}
+
+:root[data-theme="dark"] .landing-page [class*="text-emerald-700"] {
+  color: #86efac;
+}
+
+:root[data-theme="dark"] .landing-page [class*="bg-amber-50"] {
+  background-color: #493a24;
+}
+
+:root[data-theme="dark"] .landing-page [class*="text-amber-700"] {
+  color: #fcd34d;
+}

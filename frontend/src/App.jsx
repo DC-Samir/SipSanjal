@@ -37,6 +37,7 @@ export default function App() {
           path="/terms-and-conditions"
           element={<TermsAndConditions />}
         />
+        <Route path="/terms" element={<TermsAndConditions />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/experiences" element={<MyExperiences />} />

@@ -5,7 +5,7 @@ import { useAuth } from "../hooks/useAuth";
 import { validateLogin } from "../utils/validators";
 
 const inputClassName =
-  "h-[27px] w-full rounded-[6px] border border-[#e1e6ef] bg-[#f5f6fa] px-2 text-[10px] text-slate-700 outline-none placeholder:text-slate-500 focus:border-[#17345d] focus:ring-1 focus:ring-[#17345d]/20";
+  "h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100";
 const passwordInputClassName = `${inputClassName} pr-8`;
 
 function Field({ id, label, error, children }) {
@@ -13,7 +13,7 @@ function Field({ id, label, error, children }) {
     <div>
       <label
         htmlFor={id}
-        className="mb-0.5 block text-[9px] font-semibold leading-3 text-[#111d35]"
+        className="mb-1.5 block text-sm font-medium text-slate-700"
       >
         {label}
       </label>
@@ -79,41 +79,41 @@ export default function Login() {
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-7rem)] items-center justify-center bg-[#f5f6fb] px-4 py-8">
-      <section className="w-full max-w-[294px] rounded-[10px] border border-[#e1e5ee] bg-white p-5">
+    <main className="flex min-h-[calc(100vh-7rem)] items-center justify-center bg-slate-50 px-4 py-10 sm:py-12">
+      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <Link
           to="/"
-          className="mb-2 flex items-center gap-1.5 text-[13px] font-bold leading-[18px] text-[#17345d]"
+          className="mb-6 flex items-center gap-2 text-base font-bold text-brand-600"
         >
-          <span className="flex size-[18px] items-center justify-center rounded-[5px] bg-[#17345d] text-[10px] leading-none text-white">
+          <span className="flex size-7 items-center justify-center rounded-md bg-brand-600 text-sm leading-none text-white">
             S
           </span>
           SipSanjaal
         </Link>
-        <h1 className="text-[16px] font-bold leading-5 text-[#172744]">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Log in
         </h1>
-        <p className="mt-1 text-[10px] leading-[14px] text-slate-500">
+        <p className="mt-2 text-sm leading-5 text-slate-600">
           Welcome back to SipSanjaal
         </p>
 
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="mt-2 flex flex-col gap-2"
+          className="mt-6 flex flex-col gap-5"
         >
           {location.state?.registered && (
-            <p role="status" className="text-[10px] leading-4 text-green-700">
+            <p role="status" className="text-sm leading-5 text-green-700">
               Account created. You can log in now.
             </p>
           )}
           {location.state?.passwordReset && (
-            <p role="status" className="text-[10px] leading-4 text-green-700">
+            <p role="status" className="text-sm leading-5 text-green-700">
               Your password has been updated. You can log in now.
             </p>
           )}
           {serverError && (
-            <p role="alert" className="text-[10px] leading-4 text-red-600">
+            <p role="alert" className="text-sm leading-5 text-red-600">
               {serverError}
             </p>
           )}
@@ -148,19 +148,19 @@ export default function Login() {
           <button
             type="submit"
             disabled={submitting}
-            className="h-[27px] w-full rounded-[6px] bg-[#17345d] text-[10px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 w-full rounded-lg bg-brand-600 px-4 text-base font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? "Logging in..." : "Login"}
           </button>
         </form>
 
-        <p className="mt-2 text-[10px] leading-4 text-slate-500">
-          <Link to="/forgot-password" className="text-[#17345d]">
+        <p className="mt-5 text-sm leading-5 text-slate-600">
+          <Link to="/forgot-password" className="font-medium text-brand-600 hover:underline">
             Forgot password?
           </Link>
           <span aria-hidden="true"> · </span>
           No account?{" "}
-          <Link to="/register" className="font-medium text-[#17345d]">
+          <Link to="/register" className="font-medium text-brand-600 hover:underline">
             Register
           </Link>
         </p>

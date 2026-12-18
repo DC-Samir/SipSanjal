@@ -5,7 +5,7 @@ import { useAuth } from "../hooks/useAuth";
 import { validateRegister } from "../utils/validators";
 
 const inputClassName =
-  "h-[27px] w-full rounded-[6px] border border-[#e1e6ef] bg-[#f5f6fa] px-2 text-[10px] text-slate-700 outline-none placeholder:text-slate-500 focus:border-[#17345d] focus:ring-1 focus:ring-[#17345d]/20";
+  "h-8 w-full rounded-md border border-slate-300 bg-slate-50 px-2 text-xs text-slate-900 outline-none placeholder:text-slate-500 focus:border-brand-600 focus:ring-1 focus:ring-brand-100 sm:h-9";
 const passwordInputClassName = `${inputClassName} pr-8`;
 
 function Field({ id, label, error, children }) {
@@ -13,7 +13,7 @@ function Field({ id, label, error, children }) {
     <div>
       <label
         htmlFor={id}
-        className="mb-0.5 block text-[9px] font-semibold leading-3 text-[#111d35]"
+        className="mb-1 block text-[11px] font-semibold leading-4 text-slate-700"
       >
         {label}
       </label>
@@ -81,21 +81,21 @@ export default function Register() {
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-7rem)] items-center justify-center bg-[#f5f6fb] px-4 py-8">
-      <section className="w-full max-w-[294px] rounded-[10px] border border-[#e1e5ee] bg-white p-5">
+    <main className="flex min-h-[calc(100svh-7rem)] items-center justify-center bg-slate-50 px-4 py-4">
+      <section className="w-full max-w-[360px] rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <Link
           to="/"
-          className="mb-2 flex items-center gap-1.5 text-[13px] font-bold leading-[18px] text-[#17345d]"
+          className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-brand-600"
         >
-          <span className="flex size-[18px] items-center justify-center rounded-[5px] bg-[#17345d] text-[10px] leading-none text-white">
+          <span className="flex size-5 items-center justify-center rounded-md bg-brand-600 text-[11px] leading-none text-white">
             S
           </span>
           SipSanjaal
         </Link>
-        <h1 className="text-[16px] font-bold leading-5 text-[#172744]">
+        <h1 className="text-base font-bold leading-5 tracking-tight text-slate-900">
           Create account
         </h1>
-        <p className="mt-1 text-[10px] leading-[14px] text-slate-500">
+        <p className="mt-1 text-[11px] leading-4 text-slate-500">
           Join as a professional or employer
         </p>
 
@@ -105,7 +105,7 @@ export default function Register() {
           className="mt-2 flex flex-col gap-2"
         >
           {serverError && (
-            <p role="alert" className="text-[10px] leading-4 text-red-600">
+            <p role="alert" className="text-xs leading-4 text-red-600">
               {serverError}
             </p>
           )}
@@ -196,7 +196,7 @@ export default function Register() {
           <div>
             <label
               htmlFor="termsAccepted"
-              className="flex items-start gap-1.5 text-[10px] leading-4 text-slate-600"
+              className="flex items-start gap-1.5 text-[11px] leading-4 text-slate-600"
             >
               <input
                 id="termsAccepted"
@@ -209,7 +209,7 @@ export default function Register() {
                 aria-describedby={
                   errors.termsAccepted ? "termsAccepted-error" : undefined
                 }
-                className="mt-0.5 size-3 shrink-0 accent-[#17345d]"
+                className="mt-0.5 size-3.5 shrink-0 accent-brand-600"
               />
               <span>
                 I agree to the{" "}
@@ -226,7 +226,7 @@ export default function Register() {
               <p
                 id="termsAccepted-error"
                 role="alert"
-                className="mt-1 text-[10px] text-red-600"
+                className="mt-1 text-xs text-red-600"
               >
                 {errors.termsAccepted}
               </p>
@@ -235,15 +235,15 @@ export default function Register() {
           <button
             type="submit"
             disabled={submitting}
-            className="mt-0 h-[27px] w-full rounded-[6px] bg-[#17345d] text-[10px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-8 w-full rounded-md bg-brand-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? "Registering..." : "Register"}
           </button>
         </form>
 
-        <p className="mt-2 text-[10px] leading-4 text-slate-500">
+        <p className="mt-2 text-[11px] leading-4 text-slate-500">
           Already registered?{" "}
-          <Link to="/login" className="font-medium text-[#17345d]">
+          <Link to="/login" className="font-medium text-brand-600 hover:underline">
             Login
           </Link>
         </p>
