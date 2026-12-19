@@ -1,5 +1,11 @@
 import pool from "../config/db.js";
 
+const EVIDENCE_PUBLIC_COLUMNS = `
+  id, user_id, experience_id, document_title, document_type,
+  verification_status, admin_remarks, reviewed_by, reviewed_at,
+  created_at, updated_at
+`;
+
 export async function createHospitalityEvidenceTable() {
   const client = await pool.connect();
   try {
@@ -50,4 +56,81 @@ export async function createHospitalityEvidenceTable() {
   } finally {
     client.release();
   }
+}
+
+export async function createHospitalityEvidence(
+  userId,
+  experienceId,
+  evidence,
+) {
+  const result = await pool.query(
+    `INSERT INTO hospitality_evidence (
+       user_id, experience_id, document_title, document_type, file_path
+     )
+     SELECT u.id, e.id, $3, $4, $5
+     FROM users AS u
+     JOIN hospitality_experiences AS e ON e.user_id = u.id
+     WHERE u.id = $1
+       AND e.id = $2
+       AND u.role = 'USER'
+       AND u.profile_type = 'PROFESSIONAL'
+     RETURNING ${EVIDENCE_PUBLIC_COLUMNS}`,
+    [userId, experienceId, evidence.document_title, evidence.document_type, evidence.file_path],
+  );
+  return result.rows[0];
+}
+
+export async function findHospitalityEvidenceById(id) {
+  const result = await pool.query(
+    `SELECT ${EVIDENCE_PUBLIC_COLUMNS}
+     FROM hospitality_evidence
+     WHERE id = $1`,
+    [id],
+  );
+  return result.rows[0];
+}
+
+export async function findHospitalityEvidenceByProfessionalId(userId) {
+  const result = await pool.query(
+    `SELECT ${EVIDENCE_PUBLIC_COLUMNS}
+     FROM hospitality_evidence AS evidence
+     JOIN users AS owner ON owner.id = evidence.user_id
+     WHERE evidence.user_id = $1
+       AND owner.role = 'USER'
+       AND owner.profile_type = 'PROFESSIONAL'
+     ORDER BY evidence.created_at DESC, evidence.id DESC`,
+    [userId],
+  );
+  return result.rows;
+}
+
+export async function findAllHospitalityEvidenceForReview() {
+  const result = await pool.query(
+    `SELECT ${EVIDENCE_PUBLIC_COLUMNS}
+     FROM hospitality_evidence
+     ORDER BY
+       CASE verification_status WHEN 'PENDING' THEN 0 ELSE 1 END,
+       created_at ASC, id ASC`,
+  );
+  return result.rows;
+}
+
+export async function updateHospitalityEvidenceVerification(
+  id,
+  verificationStatus,
+  adminRemarks,
+  reviewerId,
+) {
+  const result = await pool.query(
+    `UPDATE hospitality_evidence
+     SET verification_status = $2,
+         admin_remarks = $3,
+         reviewed_by = $4,
+         reviewed_at = NOW(),
+         updated_at = NOW()
+     WHERE id = $1
+     RETURNING ${EVIDENCE_PUBLIC_COLUMNS}`,
+    [id, verificationStatus, adminRemarks, reviewerId],
+  );
+  return result.rows[0];
 }
