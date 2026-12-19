@@ -154,6 +154,22 @@ RETURNING ${PUBLIC_COLUMNS}`,
   return result.rows[0];
 }
 
+export async function upsertAdmin(name, email, passwordHash) {
+  const result = await pool.query(
+    `INSERT INTO users (name, email, password_hash, role, profile_type)
+     VALUES ($1, $2, $3, 'ADMIN', NULL)
+     ON CONFLICT (email)
+     DO UPDATE SET
+       name = EXCLUDED.name,
+       password_hash = EXCLUDED.password_hash,
+       role = 'ADMIN',
+       profile_type = NULL
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [name, email, passwordHash],
+  );
+  return result.rows[0];
+}
+
 export async function issuePasswordResetOtp(
   userId,
   otpHash,

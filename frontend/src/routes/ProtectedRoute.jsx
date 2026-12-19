@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-export default function ProtectedRoute() {
+import NotFound from "../pages/NotFound";
+export default function ProtectedRoute({ role }) {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) {
@@ -8,6 +9,9 @@ export default function ProtectedRoute() {
   }
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+  if (role && user.role !== role) {
+    return <NotFound />;
   }
   return <Outlet />;
 }

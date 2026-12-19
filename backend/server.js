@@ -4,14 +4,16 @@ import experiencesRoutes from "./src/routes/experienceRoutes.js";
 import { logger } from "./src/middleware/logger.js";
 import { notFound } from "./src/middleware/notFound.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
-import { ensureDatabase, testConnection } from "./src/config/db.js";
 import { initDb } from "./src/config/initDb.js";
+import { seedAdmin } from "./src/config/seedAdmin.js";
 import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/authRoutes.js"
+import adminRoutes from "./src/routes/adminRoutes.js";
+import evidenceRoutes from "./src/routes/evidenceRoutes.js";
 import { protect } from "./src/middleware/authMiddleware.js";
 import cors from "cors";
 
-const app = express();8
+const app = express();
 const PORT = 8000;
 const clientUrl = new URL(process.env.CLIENT_URL);
 const allowedOrigins = new Set([clientUrl.origin]);
@@ -55,6 +57,8 @@ app.get("/api/about", (req, res) => {
 app.use("/api/students",protect, studentsRoutes);
 app.use("/api/experiences", experiencesRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/admin/evidence", evidenceRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
@@ -65,6 +69,7 @@ app.use(errorHandler);
 async function start() {
   try{
     await initDb();
+    await seedAdmin();
     app.listen(PORT, ()=>{
       console.log(`Server started at ${PORT}`)
     });
