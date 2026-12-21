@@ -1,5 +1,5 @@
 import { getAdminDashboardData } from "../models/adminDashboardModel.js";
-import { listUsers } from "../models/userModel.js";
+import { findById, listUsers } from "../models/userModel.js";
 import { AppError } from "../utils/AppError.js";
 
 export async function getDashboard(req, res) {
@@ -61,4 +61,21 @@ export async function getUsers(req, res) {
       totalPages: Math.ceil(result.total / limit),
     },
   });
+}
+
+export async function getUserById(req, res) {
+  const rawId = req.params.id;
+  if (typeof rawId !== "string" || !/^[1-9]\d*$/.test(rawId)) {
+    throw new AppError("User ID must be a positive integer", 400);
+  }
+  const id = Number(rawId);
+  if (!Number.isSafeInteger(id)) {
+    throw new AppError("User ID must be a positive integer", 400);
+  }
+
+  const user = await findById(id);
+  if (!user) {
+    throw new AppError("User not found", 404);
+  }
+  res.json({ user });
 }
