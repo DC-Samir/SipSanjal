@@ -18,6 +18,7 @@ import EditExperience from "./pages/EditExperience";
 import GuestRoute from "./routes/GuestRoute";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminUsers from "./pages/AdminUsers";
 export default function App() {
   useEffect(() => {
     api("/health").then(console.log).catch(console.error);
@@ -48,6 +49,7 @@ export default function App() {
         </Route>
         <Route element={<ProtectedRoute role="ADMIN" />}>
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>

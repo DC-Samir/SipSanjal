@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getAdminUserById, getAdminUsers } from "../api/adminUsers";
 import ExperiencePageLayout from "../components/ExperiencePageLayout";
 import Alert from "../components/ui/Alert";
@@ -140,6 +141,11 @@ export default function AdminUsers() {
     <ExperiencePageLayout
       breadcrumbs={[{ label: "Home", to: "/" }, { label: "Admin Dashboard", to: "/admin" }, { label: "Users" }]}
       title="Users Management"
+      action={(
+        <Button as={Link} to="/admin" variant="outline" className="min-h-9 px-3 text-sm">
+          Back to Dashboard
+        </Button>
+      )}
     >
       <form onSubmit={handleSearch} className="mt-5 grid gap-3 rounded-xl border border-[#e1e6ef] bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(220px,2fr)_1fr_1fr_auto] lg:items-end">
         <Input

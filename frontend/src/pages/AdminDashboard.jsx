@@ -106,9 +106,15 @@ export default function AdminDashboard() {
             <h2 id="admin-sections-heading" className="font-semibold text-[#172744]">Admin sections</h2>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {futureSections.map((section) => (
-                <div key={section} aria-disabled="true" className="rounded-lg border border-dashed border-[#cbd5e1] bg-white px-4 py-3 text-sm text-slate-500">
-                  {section} <span className="text-xs">· Coming soon</span>
-                </div>
+                section === "Users management" ? (
+                  <Link key={section} to="/admin/users" className="rounded-lg border border-[#e1e6ef] bg-white px-4 py-3 text-sm font-semibold text-[#14325C] hover:bg-slate-50">
+                    Manage Users
+                  </Link>
+                ) : (
+                  <div key={section} aria-disabled="true" className="rounded-lg border border-dashed border-[#cbd5e1] bg-white px-4 py-3 text-sm text-slate-500">
+                    {section} <span className="text-xs">· Coming soon</span>
+                  </div>
+                )
               ))}
               <Link to="/experiences" className="rounded-lg border border-[#e1e6ef] bg-white px-4 py-3 text-sm font-medium text-[#14325C] hover:bg-slate-50">Browse experiences</Link>
             </div>
