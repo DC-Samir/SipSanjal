@@ -133,6 +133,42 @@ export async function findById(id) {
   );
   return result.rows[0];
 }
+
+export async function listUsers({ page, limit, search, role, profileType }) {
+  const conditions = [];
+  const values = [];
+
+  if (search) {
+    values.push(`%${search}%`);
+    conditions.push(`(name ILIKE $${values.length} OR email ILIKE $${values.length})`);
+  }
+  if (role) {
+    values.push(role);
+    conditions.push(`role = $${values.length}`);
+  }
+  if (profileType) {
+    values.push(profileType);
+    conditions.push(`profile_type = $${values.length}`);
+  }
+
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const countResult = await pool.query(
+    `SELECT COUNT(*)::int AS total FROM users ${where}`,
+    values,
+  );
+  const total = countResult.rows[0].total;
+  const offset = (page - 1) * limit;
+  const result = await pool.query(
+    `SELECT ${PUBLIC_COLUMNS}
+     FROM users
+     ${where}
+     ORDER BY created_at DESC, id DESC
+     LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    [...values, limit, offset],
+  );
+  return { users: result.rows, total };
+}
+
 export async function createUser(
   name,
   email,
