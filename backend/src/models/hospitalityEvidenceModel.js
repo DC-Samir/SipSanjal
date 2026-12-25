@@ -131,19 +131,38 @@ export async function findHospitalityEvidenceByProfessionalId(userId) {
   return result.rows;
 }
 
-export async function findAllHospitalityEvidenceForReview() {
-  const result = await pool.query(
-    `SELECT ${EVIDENCE_REVIEW_COLUMNS}
-     FROM hospitality_evidence AS evidence
-     JOIN users AS owner ON owner.id = evidence.user_id
-     JOIN hospitality_experiences AS experience
-       ON experience.id = evidence.experience_id
-      AND experience.user_id = evidence.user_id
-     ORDER BY
-       CASE evidence.verification_status WHEN 'PENDING' THEN 0 ELSE 1 END,
-       evidence.created_at ASC, evidence.id ASC`,
-  );
-  return result.rows;
+export async function findAllHospitalityEvidenceForReview({ limit, offset }) {
+  const [records, count] = await Promise.all([
+    pool.query(
+      `SELECT ${EVIDENCE_REVIEW_COLUMNS}
+       FROM hospitality_evidence AS evidence
+       JOIN users AS owner ON owner.id = evidence.user_id
+       JOIN hospitality_experiences AS experience
+         ON experience.id = evidence.experience_id
+        AND experience.user_id = evidence.user_id
+       ORDER BY
+         CASE evidence.verification_status WHEN 'PENDING' THEN 0 ELSE 1 END,
+         evidence.created_at ASC, evidence.id ASC
+       LIMIT $1 OFFSET $2`,
+      [limit, offset],
+    ),
+    pool.query(
+      `SELECT COUNT(*)::INTEGER AS total,
+              COUNT(*) FILTER (
+                WHERE evidence.verification_status = 'PENDING'
+              )::INTEGER AS pending_total
+       FROM hospitality_evidence AS evidence
+       JOIN users AS owner ON owner.id = evidence.user_id
+       JOIN hospitality_experiences AS experience
+         ON experience.id = evidence.experience_id
+        AND experience.user_id = evidence.user_id`,
+    ),
+  ]);
+  return {
+    rows: records.rows,
+    total: count.rows[0].total,
+    pendingTotal: count.rows[0].pending_total,
+  };
 }
 
 export async function updateHospitalityEvidenceVerification(

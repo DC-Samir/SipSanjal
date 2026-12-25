@@ -63,6 +63,7 @@ function formatNumber(value) {
 export default function AdminDashboard() {
   const [dashboard, setDashboard] = useState(null);
   const [evidence, setEvidence] = useState([]);
+  const [pendingVerificationCount, setPendingVerificationCount] = useState(null);
   const [verificationAvailable, setVerificationAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -89,11 +90,18 @@ export default function AdminDashboard() {
         setDashboard(dashboardResult.value);
       }
 
-      if (evidenceResult.status === "fulfilled" && Array.isArray(evidenceResult.value?.data)) {
+      const pendingCount = evidenceResult.value?.pagination?.statusCounts?.PENDING;
+      if (
+        evidenceResult.status === "fulfilled" &&
+        Array.isArray(evidenceResult.value?.data) &&
+        Number.isFinite(Number(pendingCount))
+      ) {
         setEvidence(evidenceResult.value.data);
+        setPendingVerificationCount(Number(pendingCount));
         setVerificationAvailable(true);
       } else {
         setEvidence([]);
+        setPendingVerificationCount(null);
         setVerificationAvailable(false);
       }
       setLoading(false);
@@ -129,7 +137,7 @@ export default function AdminDashboard() {
   }, [dashboard, evidence]);
 
   const pendingVerifications = verificationAvailable
-    ? evidence.filter((record) => record.verification_status === "PENDING").length
+    ? pendingVerificationCount
     : null;
 
   const statistics = dashboard?.statistics;

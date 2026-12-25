@@ -10,6 +10,8 @@ import AdminPageLayout from "../components/layout/AdminPageLayout";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 
+const PAGE_SIZE = 10;
+
 function formatDate(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
@@ -157,32 +159,30 @@ function EvidenceDetails({ evidence, onClose }) {
 
 export default function EvidenceVerification() {
   const [records, setRecords] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
+  const [page, setPage] = useState(1);
+  const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [selectedEvidence, setSelectedEvidence] = useState(null);
   const [viewLoadingId, setViewLoadingId] = useState(null);
 
-  async function loadEvidence() {
-    setLoading(true);
-    setError("");
-    try {
-      const response = await getEvidence();
-      if (!Array.isArray(response?.data)) throw new Error("The server returned an invalid evidence response.");
-      setRecords(response.data);
-    } catch (requestError) {
-      setError(requestError.message || "Unable to load evidence records.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
     let active = true;
-    getEvidence()
+    getEvidence({ page, limit: PAGE_SIZE })
       .then((response) => {
-        if (!Array.isArray(response?.data)) throw new Error("The server returned an invalid evidence response.");
-        if (active) setRecords(response.data);
+        if (!Array.isArray(response?.data) || !response?.pagination) {
+          throw new Error("The server returned an invalid evidence response.");
+        }
+        if (page > response.pagination.totalPages) {
+          setPage(Math.max(response.pagination.totalPages, 1));
+          return;
+        }
+        if (active) {
+          setRecords(response.data);
+          setPagination(response.pagination);
+        }
       })
       .catch((requestError) => {
         if (active) setError(requestError.message || "Unable to load evidence records.");
@@ -191,7 +191,20 @@ export default function EvidenceVerification() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [page, reloadKey]);
+
+  function retryLoadEvidence() {
+    setLoading(true);
+    setError("");
+    setReloadKey((key) => key + 1);
+  }
+
+  function changePage(nextPage) {
+    setLoading(true);
+    setError("");
+    setRecords([]);
+    setPage(nextPage);
+  }
 
   async function handleView(id) {
     setViewLoadingId(id);
@@ -230,9 +243,14 @@ export default function EvidenceVerification() {
     >
       {error && <div className="mt-4"><Alert>{error}</Alert></div>}
       {error && records.length === 0 && !loading && (
-        <button type="button" onClick={loadEvidence} className="mt-3 text-sm font-semibold text-[#14325C] underline underline-offset-2">
+        <button type="button" onClick={retryLoadEvidence} className="mt-3 text-sm font-semibold text-[#14325C] underline underline-offset-2">
           Try again
         </button>
+      )}
+      {!loading && !error && (
+        <p className="mt-3 text-xs text-slate-500" aria-live="polite">
+          {pagination.total.toLocaleString()} {pagination.total === 1 ? "record" : "records"}
+        </p>
       )}
       <section aria-label="Submitted evidence" className="mt-4 overflow-hidden rounded-lg border border-[#e1e6ef] bg-white">
         <div className="overflow-x-auto">
@@ -279,6 +297,29 @@ export default function EvidenceVerification() {
           </table>
         </div>
       </section>
+      <nav aria-label="Evidence list pagination" className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <span>Page {pagination.page} of {Math.max(pagination.totalPages, 1)}</span>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-8 px-3 text-xs"
+            disabled={loading || page <= 1}
+            onClick={() => changePage(page - 1)}
+          >
+            Previous
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-8 px-3 text-xs"
+            disabled={loading || page >= pagination.totalPages}
+            onClick={() => changePage(page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      </nav>
       {selectedEvidence && <EvidenceDetails evidence={selectedEvidence} onClose={() => setSelectedEvidence(null)} />}
     </AdminPageLayout>
   );

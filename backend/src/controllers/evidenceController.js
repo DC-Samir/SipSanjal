@@ -23,8 +23,39 @@ function parseEvidenceId(rawId) {
 }
 
 export async function getEvidenceForReview(req, res) {
-  const evidence = await findAllHospitalityEvidenceForReview();
-  res.json({ message: "Evidence records retrieved", data: evidence });
+  const page = parseEvidenceListInteger(req.query.page, "page", 1);
+  const limit = parseEvidenceListInteger(req.query.limit, "limit", 10, 100);
+  if (!Number.isSafeInteger((page - 1) * limit)) {
+    throw new AppError("page is out of range", 400);
+  }
+
+  const result = await findAllHospitalityEvidenceForReview({
+    limit,
+    offset: (page - 1) * limit,
+  });
+  res.json({
+    message: "Evidence records retrieved",
+    data: result.rows,
+    pagination: {
+      page,
+      limit,
+      total: result.total,
+      totalPages: Math.ceil(result.total / limit),
+      statusCounts: { PENDING: result.pendingTotal },
+    },
+  });
+}
+
+function parseEvidenceListInteger(value, name, defaultValue, maximum) {
+  if (value === undefined) return defaultValue;
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) {
+    throw new AppError(`${name} must be a positive integer`, 400);
+  }
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || (maximum && parsed > maximum)) {
+    throw new AppError(`${name} is out of range`, 400);
+  }
+  return parsed;
 }
 
 export async function getEvidenceById(req, res) {

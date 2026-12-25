@@ -1,7 +1,8 @@
 import { api, apiFile } from "./client";
 
-export function getEvidence() {
-  return api("/admin/evidence");
+export function getEvidence({ page = 1, limit = 10 } = {}) {
+  const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+  return api(`/admin/evidence?${query.toString()}`);
 }
 
 export function getEvidenceById(id) {
