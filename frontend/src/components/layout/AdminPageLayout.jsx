@@ -39,7 +39,7 @@ export default function AdminPageLayout({
   }
 
   return (
-    <div className="min-h-screen flex-1 bg-[#f5f6fa] text-[#172744] md:flex">
+    <div className="admin-portal min-h-screen flex-1 bg-[#f5f6fa] text-[#172744] md:flex">
       <aside className="border-b border-[#e1e6ef] bg-white px-4 py-3 md:min-h-screen md:w-48 md:shrink-0 md:border-b-0 md:border-r md:px-3 md:py-3">
         <Link
           to="/admin"

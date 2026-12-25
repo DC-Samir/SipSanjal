@@ -70,6 +70,71 @@ body {
   accent-color: #a9c5ed;
 }
 
+/* Keep Admin Portal accents readable without changing their light theme colors. */
+:root[data-theme="dark"] .admin-portal [class~="text-[#14325C]"] {
+  color: #a9c5ed;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="text-[#263957]"] {
+  color: #dbe4ef;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="bg-[#e4ebf6]"] {
+  background-color: #33445a;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="hover:bg-[#f1f4f9]"]:hover {
+  background-color: #334155;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="bg-amber-50"] {
+  background-color: #493a24;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="text-amber-700"] {
+  color: #fcd34d;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="bg-emerald-50"] {
+  background-color: #1c3a33;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="text-emerald-700"] {
+  color: #86efac;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="bg-rose-50"] {
+  background-color: #392832;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="text-rose-700"] {
+  color: #fda4af;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="hover:bg-rose-50"]:hover {
+  background-color: #59313a;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="bg-blue-50"] {
+  background-color: #203653;
+}
+
+:root[data-theme="dark"] .admin-portal [class~="text-blue-700"] {
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .admin-portal .admin-alert-error {
+  border-color: #74404b;
+  background-color: #3d242c;
+  color: #fecdd3;
+}
+
+:root[data-theme="dark"] .admin-portal .admin-alert-success {
+  border-color: #285748;
+  background-color: #1d3935;
+  color: #bbf7d0;
+}
+
 /* Keep the landing page's light surfaces, cards and text readable in dark mode. */
 :root[data-theme="dark"] .landing-page [class~="bg-white"] {
   background-color: #1b2635;
