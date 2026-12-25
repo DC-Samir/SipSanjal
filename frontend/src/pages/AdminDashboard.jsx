@@ -7,15 +7,17 @@ const statisticCards = [
   { label: "Total users", key: "totalUsers" },
   { label: "Professionals", key: "totalProfessionals" },
   { label: "Employers", key: "totalEmployers" },
-  { label: "Active opportunities", value: null, unavailable: true },
+  { label: "Active opportunities", key: "activeOpportunities" },
   { label: "Pending verification requests", key: "pendingVerifications" },
-  { label: "Applications", value: null, unavailable: true },
+  { label: "Total applications", key: "totalApplications" },
 ];
 
 const dashboardStatisticKeys = [
   "totalUsers",
   "totalProfessionals",
   "totalEmployers",
+  "activeOpportunities",
+  "totalApplications",
   "totalExperiences",
   "totalAdministrators",
 ];
@@ -135,6 +137,8 @@ export default function AdminDashboard() {
     totalUsers: statistics?.totalUsers,
     totalProfessionals: statistics?.totalProfessionals,
     totalEmployers: statistics?.totalEmployers,
+    activeOpportunities: statistics?.activeOpportunities,
+    totalApplications: statistics?.totalApplications,
     pendingVerifications,
   };
 
@@ -189,7 +193,6 @@ export default function AdminDashboard() {
                   </p>
                   <h2 className="mt-1 text-[10px] text-slate-500">
                     {card.label}
-                    {card.unavailable && " · Data unavailable"}
                   </h2>
                 </article>
               );

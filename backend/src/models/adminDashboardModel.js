@@ -11,7 +11,13 @@ export async function getAdminDashboardData() {
         COUNT(*) FILTER (
           WHERE role = 'USER' AND profile_type = 'EMPLOYER'
         ) AS total_employers,
-        COUNT(*) FILTER (WHERE role = 'ADMIN') AS total_administrators
+        COUNT(*) FILTER (WHERE role = 'ADMIN') AS total_administrators,
+        (
+          SELECT COUNT(*)
+          FROM opportunities
+          WHERE status = 'OPEN' AND deadline >= CURRENT_DATE
+        ) AS active_opportunities,
+        (SELECT COUNT(*) FROM applications) AS total_applications
       FROM users
     `),
     pool.query(`
@@ -41,6 +47,8 @@ export async function getAdminDashboardData() {
       totalUsers: Number(counts.total_users),
       totalProfessionals: Number(counts.total_professionals),
       totalEmployers: Number(counts.total_employers),
+      activeOpportunities: Number(counts.active_opportunities),
+      totalApplications: Number(counts.total_applications),
       totalExperiences: Number(experienceCount.rows[0].total_experiences),
       totalAdministrators: Number(counts.total_administrators),
     },
