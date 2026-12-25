@@ -8,6 +8,8 @@ import AdminPageLayout from "../components/layout/AdminPageLayout";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 
+const PAGE_SIZE = 10;
+
 function formatDate(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
@@ -34,6 +36,8 @@ export default function AdminOpportunities() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
   const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -42,25 +46,41 @@ export default function AdminOpportunities() {
 
   useEffect(() => {
     let active = true;
-    getAdminOpportunities({ search, status })
-      .then((rows) => {
-        if (!Array.isArray(rows)) throw new Error("The server returned an invalid opportunities response.");
-        if (active) setOpportunities(rows);
+    let redirectingToValidPage = false;
+    getAdminOpportunities({ search, status, page, limit: PAGE_SIZE })
+      .then((response) => {
+        if (!Array.isArray(response?.data) || !response?.pagination) {
+          throw new Error("The server returned an invalid opportunities response.");
+        }
+        if (active && page > response.pagination.totalPages) {
+          const correctedPage = Math.max(response.pagination.totalPages, 1);
+          if (correctedPage !== page) {
+            redirectingToValidPage = true;
+            setPage(correctedPage);
+            return;
+          }
+        }
+        if (active) {
+          setOpportunities(response.data);
+          setPagination(response.pagination);
+        }
       })
       .catch((requestError) => {
         if (active) setError(requestError.message || "Unable to load opportunities.");
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active && !redirectingToValidPage) setLoading(false);
       });
     return () => { active = false; };
-  }, [search, status, reloadKey]);
+  }, [search, status, page, reloadKey]);
 
   function handleSearch(event) {
     event.preventDefault();
     setLoading(true);
     setError("");
     setNotice("");
+    setOpportunities([]);
+    setPage(1);
     setSearch(searchInput.trim());
     setReloadKey((key) => key + 1);
   }
@@ -69,6 +89,8 @@ export default function AdminOpportunities() {
     setLoading(true);
     setError("");
     setNotice("");
+    setOpportunities([]);
+    setPage(1);
     setStatus(event.target.value);
   }
 
@@ -78,13 +100,10 @@ export default function AdminOpportunities() {
     setError("");
     setNotice("");
     try {
-      const updated = await updateAdminOpportunityStatus(opportunity.id, nextStatus);
-      setOpportunities((current) => current.flatMap((item) => {
-        if (item.id !== opportunity.id) return [item];
-        if (status !== "ALL" && updated.display_status !== status) return [];
-        return [{ ...item, ...updated }];
-      }));
+      await updateAdminOpportunityStatus(opportunity.id, nextStatus);
       setNotice(`Opportunity ${nextStatus === "CLOSED" ? "closed" : "reopened"}.`);
+      setLoading(true);
+      setReloadKey((key) => key + 1);
     } catch (requestError) {
       setError(requestError.message || "Unable to update this opportunity.");
     } finally {
@@ -99,13 +118,21 @@ export default function AdminOpportunities() {
     setNotice("");
     try {
       await deleteAdminOpportunity(opportunity.id);
-      setOpportunities((current) => current.filter((item) => item.id !== opportunity.id));
       setNotice("Opportunity deleted.");
+      setLoading(true);
+      setReloadKey((key) => key + 1);
     } catch (requestError) {
       setError(requestError.message || "Unable to delete this opportunity.");
     } finally {
       setBusyId(null);
     }
+  }
+
+  function changePage(nextPage) {
+    setLoading(true);
+    setError("");
+    setOpportunities([]);
+    setPage(nextPage);
   }
 
   return (
@@ -115,6 +142,12 @@ export default function AdminOpportunities() {
     >
       {error && <div className="mt-4"><Alert>{error}</Alert></div>}
       {notice && <div className="mt-4"><Alert type="success">{notice}</Alert></div>}
+
+      {!loading && !error && (
+        <p className="mt-3 text-xs text-slate-500" aria-live="polite">
+          {pagination.total.toLocaleString()} {pagination.total === 1 ? "opportunity" : "opportunities"}
+        </p>
+      )}
 
       <form onSubmit={handleSearch} className="mt-4 flex flex-col gap-2 rounded-lg border border-[#e1e6ef] bg-white p-3 sm:flex-row sm:items-end">
         <label htmlFor="admin-opportunity-search" className="min-w-0 flex-1 text-[10px] font-medium text-slate-600">
@@ -204,6 +237,29 @@ export default function AdminOpportunities() {
           </table>
         </div>
       </section>
+      <nav aria-label="Opportunity list pagination" className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <span>Page {pagination.page} of {Math.max(pagination.totalPages, 1)}</span>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-8 px-3 text-xs"
+            disabled={loading || page <= 1}
+            onClick={() => changePage(page - 1)}
+          >
+            Previous
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-8 px-3 text-xs"
+            disabled={loading || page >= pagination.totalPages}
+            onClick={() => changePage(page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      </nav>
       {error && !loading && (
         <button
           type="button"

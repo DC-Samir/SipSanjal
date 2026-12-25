@@ -30,13 +30,45 @@ export async function listMine(req, res) {
 export async function listForAdmin(req, res) {
   const rawSearch = req.query.search ?? "";
   const status = req.query.status ?? "ALL";
+  const page = parsePositiveInteger(req.query.page, "page", 1);
+  const limit = parsePositiveInteger(req.query.limit, "limit", 10, 100);
   if (typeof rawSearch !== "string" || rawSearch.length > 100) {
     throw new AppError("Search must be a string of 100 characters or fewer", 400);
   }
   if (!new Set(["ALL", "OPEN", "CLOSED", "EXPIRED"]).has(status)) {
     throw new AppError("Invalid opportunity status filter", 400);
   }
-  res.json(await Opportunity.findAllForAdmin(rawSearch.trim(), status));
+  if (!Number.isSafeInteger((page - 1) * limit)) {
+    throw new AppError("page is out of range", 400);
+  }
+
+  const result = await Opportunity.findAllForAdmin({
+    search: rawSearch.trim(),
+    status,
+    limit,
+    offset: (page - 1) * limit,
+  });
+  res.json({
+    data: result.rows,
+    pagination: {
+      page,
+      limit,
+      total: result.total,
+      totalPages: Math.ceil(result.total / limit),
+    },
+  });
+}
+
+function parsePositiveInteger(value, name, defaultValue, maximum) {
+  if (value === undefined) return defaultValue;
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) {
+    throw new AppError(`${name} must be a positive integer`, 400);
+  }
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || (maximum && parsed > maximum)) {
+    throw new AppError(`${name} is out of range`, 400);
+  }
+  return parsed;
 }
 
 export async function updateStatusForAdmin(req, res) {

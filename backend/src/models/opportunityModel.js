@@ -32,34 +32,53 @@ export async function findByEmployer(employerId) {
   return rows;
 }
 
-export async function findAllForAdmin(search = "", status = "ALL") {
-  const { rows } = await pool.query(
-    `SELECT opportunity.id, opportunity.employer_id, opportunity.position,
-            opportunity.description, opportunity.required_experience,
-            opportunity.required_skills, opportunity.location, opportunity.salary,
-            opportunity.deadline, opportunity.status, opportunity.created_at,
-            employer.name AS employer_name, employer.email AS employer_email,
-            CASE
-              WHEN opportunity.status = 'CLOSED' THEN 'CLOSED'
-              WHEN opportunity.deadline < CURRENT_DATE THEN 'EXPIRED'
-              ELSE 'OPEN'
-            END AS display_status
-     FROM opportunities AS opportunity
-     JOIN users AS employer ON employer.id = opportunity.employer_id
-     WHERE ($1 = '' OR opportunity.position ILIKE '%' || $1 || '%'
-            OR opportunity.location ILIKE '%' || $1 || '%'
-            OR employer.name ILIKE '%' || $1 || '%'
-            OR employer.email ILIKE '%' || $1 || '%')
-       AND ($2 = 'ALL' OR
-            CASE
-              WHEN opportunity.status = 'CLOSED' THEN 'CLOSED'
-              WHEN opportunity.deadline < CURRENT_DATE THEN 'EXPIRED'
-              ELSE 'OPEN'
-            END = $2)
-     ORDER BY opportunity.created_at DESC, opportunity.id DESC`,
-    [search, status],
-  );
-  return rows;
+export async function findAllForAdmin({ search, status, limit, offset }) {
+  const [opportunities, count] = await Promise.all([
+    pool.query(
+      `SELECT opportunity.id, opportunity.employer_id, opportunity.position,
+              opportunity.description, opportunity.required_experience,
+              opportunity.required_skills, opportunity.location, opportunity.salary,
+              opportunity.deadline, opportunity.status, opportunity.created_at,
+              employer.name AS employer_name, employer.email AS employer_email,
+              CASE
+                WHEN opportunity.status = 'CLOSED' THEN 'CLOSED'
+                WHEN opportunity.deadline < CURRENT_DATE THEN 'EXPIRED'
+                ELSE 'OPEN'
+              END AS display_status
+       FROM opportunities AS opportunity
+       JOIN users AS employer ON employer.id = opportunity.employer_id
+       WHERE ($1 = '' OR opportunity.position ILIKE '%' || $1 || '%'
+              OR opportunity.location ILIKE '%' || $1 || '%'
+              OR employer.name ILIKE '%' || $1 || '%'
+              OR employer.email ILIKE '%' || $1 || '%')
+         AND ($2 = 'ALL' OR
+              CASE
+                WHEN opportunity.status = 'CLOSED' THEN 'CLOSED'
+                WHEN opportunity.deadline < CURRENT_DATE THEN 'EXPIRED'
+                ELSE 'OPEN'
+              END = $2)
+       ORDER BY opportunity.created_at DESC, opportunity.id DESC
+       LIMIT $3 OFFSET $4`,
+      [search, status, limit, offset],
+    ),
+    pool.query(
+      `SELECT COUNT(*)::INTEGER AS total
+       FROM opportunities AS opportunity
+       JOIN users AS employer ON employer.id = opportunity.employer_id
+       WHERE ($1 = '' OR opportunity.position ILIKE '%' || $1 || '%'
+              OR opportunity.location ILIKE '%' || $1 || '%'
+              OR employer.name ILIKE '%' || $1 || '%'
+              OR employer.email ILIKE '%' || $1 || '%')
+         AND ($2 = 'ALL' OR
+              CASE
+                WHEN opportunity.status = 'CLOSED' THEN 'CLOSED'
+                WHEN opportunity.deadline < CURRENT_DATE THEN 'EXPIRED'
+                ELSE 'OPEN'
+              END = $2)`,
+      [search, status],
+    ),
+  ]);
+  return { rows: opportunities.rows, total: count.rows[0].total };
 }
 
 export async function updateStatusByAdmin(id, status) {
