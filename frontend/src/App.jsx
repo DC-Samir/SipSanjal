@@ -22,6 +22,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import EvidenceVerification from "./pages/EvidenceVerification";
 import AdminOpportunities from "./pages/AdminOpportunities";
+import AdminApplications from "./pages/AdminApplications";
 export default function App() {
   useEffect(() => {
     api("/health").then(console.log).catch(console.error);
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="/admin/users" element={<AdminUsers />} />
           <Route path="/admin/evidence" element={<EvidenceVerification />} />
           <Route path="/admin/opportunities" element={<AdminOpportunities />} />
+          <Route path="/admin/applications" element={<AdminApplications />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>

@@ -7,6 +7,7 @@ const navigationItems = [
   { label: "Users", to: "/admin/users" },
   { label: "Evidence Verification", to: "/admin/evidence" },
   { label: "Opportunities", to: "/admin/opportunities" },
+  { label: "Applications", to: "/admin/applications" },
 ];
 
 function getInitials(name = "") {
