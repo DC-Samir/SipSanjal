@@ -1,4 +1,5 @@
 import { createOpportunitiesTable } from "../models/opportunityModel.js";
+import { createApplicationsTable } from "../models/applicationModel.js";
 import { ensureDatabase, testConnection } from "./db.js";
 import { createUsersTable } from "../models/userModel.js";
 import { createHospitalityExperiencesTable } from "../models/hospitalityExperienceModel.js";
@@ -10,4 +11,5 @@ await createUsersTable();
 await createHospitalityExperiencesTable();
 await createHospitalityEvidenceTable();
 await createOpportunitiesTable();
+await createApplicationsTable();
 }

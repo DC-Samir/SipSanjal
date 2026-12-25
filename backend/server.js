@@ -1,4 +1,5 @@
 import opportunityRoutes from "./src/routes/opportunityRoutes.js";
+import applicationRoutes from "./src/routes/applicationRoutes.js";
 import express from "express";
 import studentsRoutes from "./src/routes/studentRoutes.js"
 import experiencesRoutes from "./src/routes/experienceRoutes.js";
@@ -62,6 +63,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/admin/evidence", evidenceRoutes);
 
 app.use("/api/opportunities", opportunityRoutes);
+app.use("/api/applications", applicationRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
