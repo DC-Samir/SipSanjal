@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import Container from "./Container";
 import Button from "../ui/Button";
 import ThemeToggle from "../ui/ThemeToggle";
+import Avatar from "../ui/Avatar";
 import { useAuth } from "../../hooks/useAuth";
 
 export default function Navbar() {
@@ -53,6 +54,9 @@ export default function Navbar() {
           <ThemeToggle />
           {user ? (
             <>
+              <Link to="/profile" aria-label="Open profile" className="rounded-full focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <Avatar name={user.name || "User"} size="small" />
+              </Link>
               <span className="hidden text-xs text-slate-600 sm:inline">
                 Hi, {user.name}
               </span>

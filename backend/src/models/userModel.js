@@ -12,6 +12,7 @@ export async function createUsersTable() {
         password_hash TEXT NOT NULL,
         role VARCHAR(20) NOT NULL DEFAULT 'USER',
         profile_type VARCHAR(20),
+        profile_photo VARCHAR(255),
         created_at TIMESTAMP NOT NULL DEFAULT NOW(),
         terms_accepted_at TIMESTAMPTZ
       )
@@ -21,6 +22,10 @@ export async function createUsersTable() {
     );
     await client.query(
       "ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_type VARCHAR(20)",
+    );
+    // Keep this idempotent so existing databases gain the nullable photo reference safely.
+    await client.query(
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_photo VARCHAR(255)",
     );
 
     const legacyTables = await client.query(`
@@ -132,6 +137,78 @@ export async function findById(id) {
     [id],
   );
   return result.rows[0];
+}
+
+export async function replaceProfilePhotoReference(userId, filename) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const current = await client.query(
+      `SELECT profile_photo
+       FROM users
+       WHERE id = $1
+         AND role = 'USER'
+         AND profile_type IN ('PROFESSIONAL', 'EMPLOYER')
+       FOR UPDATE`,
+      [userId],
+    );
+    if (current.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    await client.query(
+      "UPDATE users SET profile_photo = $2 WHERE id = $1",
+      [userId, filename],
+    );
+    await client.query("COMMIT");
+    return { previousFilename: current.rows[0].profile_photo, filename };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function findProfilePhotoReference(userId) {
+  const result = await pool.query(
+    "SELECT profile_photo FROM users WHERE id = $1",
+    [userId],
+  );
+  return result.rows[0]?.profile_photo ?? null;
+}
+
+export async function clearProfilePhotoReference(userId) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const current = await client.query(
+      `SELECT profile_photo
+       FROM users
+       WHERE id = $1
+         AND role = 'USER'
+         AND profile_type IN ('PROFESSIONAL', 'EMPLOYER')
+       FOR UPDATE`,
+      [userId],
+    );
+    if (current.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    await client.query(
+      "UPDATE users SET profile_photo = NULL WHERE id = $1",
+      [userId],
+    );
+    await client.query("COMMIT");
+    return { previousFilename: current.rows[0].profile_photo };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function listUsers({ page, limit, search, role, profileType }) {

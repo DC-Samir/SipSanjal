@@ -12,6 +12,7 @@ import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/authRoutes.js"
 import adminRoutes from "./src/routes/adminRoutes.js";
 import evidenceRoutes from "./src/routes/evidenceRoutes.js";
+import profileRoutes from "./src/routes/profileRoutes.js";
 import { protect } from "./src/middleware/authMiddleware.js";
 import cors from "cors";
 
@@ -61,6 +62,7 @@ app.use("/api/experiences", experiencesRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin/evidence", evidenceRoutes);
+app.use("/api/profile", profileRoutes);
 
 app.use("/api/opportunities", opportunityRoutes);
 app.use("/api/applications", applicationRoutes);

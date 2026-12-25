@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import ThemeToggle from "./ui/ThemeToggle";
+import Avatar from "./ui/Avatar";
 
 const navigationItems = [
   { label: "Dashboard", to: "/dashboard" },
@@ -9,23 +10,12 @@ const navigationItems = [
   { label: "Find Opportunities" },
   { label: "Applications" },
   { label: "Saved" },
-  { label: "Profile" },
+  { label: "Profile", to: "/profile" },
 ];
-
-function getInitials(name = "") {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase() || "U"
-  );
-}
 
 function isNavigationItemActive(item, pathname) {
   if (item.to === "/dashboard") return pathname === "/dashboard";
+  if (item.to === "/profile") return pathname === "/profile";
   return item.to === "/experiences" && pathname.startsWith("/experiences");
 }
 
@@ -39,7 +29,6 @@ export default function ExperiencePageLayout({
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const displayName = user?.name || "Professional";
-  const initials = getInitials(displayName);
   const accountLabel =
     user?.role === "ADMIN"
       ? "Administrator"
@@ -105,9 +94,7 @@ export default function ExperiencePageLayout({
           </span>
           <div className="flex items-center gap-2.5">
             <ThemeToggle />
-            <span className="flex size-7 items-center justify-center rounded-full bg-[#14325C] text-[9px] font-semibold text-white">
-              {initials}
-            </span>
+            <Avatar name={displayName} size="small" />
             <span className="hidden text-[10px] leading-tight sm:block">
               <span className="block font-semibold text-[#172744]">
                 {displayName}
