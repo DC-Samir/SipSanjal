@@ -18,9 +18,13 @@ export async function api(path, { method = "GET", body } = {}) {
       });
     } catch (error) {
       if (error.name === "AbortError") {
-        throw new Error("The request timed out. Please try again.");
+        throw new Error("The request timed out. Please try again.", {
+          cause: error,
+        });
       }
-      throw new Error("Cannot reach the server. Is the backend running?");
+      throw new Error("Cannot reach the server. Is the backend running?", {
+        cause: error,
+      });
     }
 
     let data;
@@ -29,8 +33,13 @@ export async function api(path, { method = "GET", body } = {}) {
       data = await response.json();
     } catch (error) {
       if (error.name === "AbortError") {
-        throw new Error("The request timed out. Please try again.");
+        throw new Error("The request timed out. Please try again.", {
+          cause: error,
+        });
       }
+      throw new Error("The server returned an invalid response.", {
+        cause: error,
+      });
     }
 
     if (!response.ok) {

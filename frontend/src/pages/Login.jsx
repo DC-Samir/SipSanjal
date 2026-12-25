@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import PasswordInput from "../components/ui/PasswordInput";
 import { useAuth } from "../hooks/useAuth";
+import { getAuthenticatedDestination } from "../utils/authRedirect";
 import { validateLogin } from "../utils/validators";
 
 const inputClassName =
@@ -39,9 +40,12 @@ export default function Login() {
 
   useEffect(() => {
     if (!loading && user && !submitting) {
-      navigate(location.state?.from?.pathname || "/dashboard", {
-        replace: true,
-      });
+      navigate(
+        getAuthenticatedDestination(user, location.state?.from?.pathname),
+        {
+          replace: true,
+        },
+      );
     }
   }, [loading, user, submitting, location.state, navigate]);
 
@@ -67,9 +71,6 @@ export default function Login() {
       await login({
         email: form.email.trim().toLowerCase(),
         password: form.password,
-      });
-      navigate(location.state?.from?.pathname || "/dashboard", {
-        replace: true,
       });
     } catch (error) {
       setServerError(error.message);

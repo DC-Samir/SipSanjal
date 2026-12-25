@@ -8,15 +8,17 @@ export default function Layout() {
     pathname === "/dashboard" ||
     pathname === "/experiences" ||
     pathname.startsWith("/experiences/");
+  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
   const isHomePage = pathname === "/";
+  const usesPortalLayout = isPortalPage || isAdminPage;
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
-      {!isPortalPage && !isHomePage && <Navbar />}
-      <main className={isPortalPage ? "flex flex-1" : undefined}>
+      {!usesPortalLayout && !isHomePage && <Navbar />}
+      <main className={usesPortalLayout ? "flex flex-1" : undefined}>
         <Outlet />
       </main>
-      {!isPortalPage && !isHomePage && <Footer />}
+      {!usesPortalLayout && !isHomePage && <Footer />}
     </div>
   );
 }

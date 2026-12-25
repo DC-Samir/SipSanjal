@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getAdminUserById, getAdminUsers } from "../api/adminUsers";
-import ExperiencePageLayout from "../components/ExperiencePageLayout";
+import AdminPageLayout from "../components/layout/AdminPageLayout";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
@@ -138,7 +138,7 @@ export default function AdminUsers() {
   }
 
   return (
-    <ExperiencePageLayout
+    <AdminPageLayout
       breadcrumbs={[{ label: "Home", to: "/" }, { label: "Admin Dashboard", to: "/admin" }, { label: "Users" }]}
       title="Users Management"
       action={(
@@ -176,6 +176,11 @@ export default function AdminUsers() {
       </form>
 
       <section aria-label="Users" className="mt-5">
+        {!loading && !error && (
+          <p className="mb-3 text-sm text-slate-600" aria-live="polite">
+            {pagination.total.toLocaleString()} users · Page {pagination.page} of {pagination.totalPages}
+          </p>
+        )}
         {error && (
           <div className="mb-3 space-y-3">
             <Alert>{error}</Alert>
@@ -231,6 +236,6 @@ export default function AdminUsers() {
       {selectedUserId !== null && (
         <UserDetailsDialog userId={selectedUserId} onClose={() => setSelectedUserId(null)} />
       )}
-    </ExperiencePageLayout>
+    </AdminPageLayout>
   );
 }

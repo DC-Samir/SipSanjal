@@ -1,126 +1,245 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
-import ExperiencePageLayout from "../components/ExperiencePageLayout";
+import AdminPageLayout from "../components/layout/AdminPageLayout";
 import Alert from "../components/ui/Alert";
 
 const statisticCards = [
-  ["Total users", "totalUsers"],
-  ["Professionals", "totalProfessionals"],
-  ["Employers", "totalEmployers"],
-  ["Hospitality experiences", "totalExperiences"],
-  ["Administrators", "totalAdministrators"],
+  { label: "Total users", key: "totalUsers" },
+  { label: "Professionals", key: "totalProfessionals" },
+  { label: "Employers", key: "totalEmployers" },
+  { label: "Active opportunities", value: null, unavailable: true },
+  { label: "Pending verification requests", key: "pendingVerifications" },
+  { label: "Applications", value: null, unavailable: true },
 ];
 
-const futureSections = [
-  "Evidence verification",
-  "Users management",
-  "Opportunities management",
-  "Applications management",
-  "Experience management",
+const dashboardStatisticKeys = [
+  "totalUsers",
+  "totalProfessionals",
+  "totalEmployers",
+  "totalExperiences",
+  "totalAdministrators",
 ];
 
 function formatDate(value) {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
-    new Date(value),
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+}
+
+function formatActivityTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+
+  const today = new Date();
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayDifference = Math.round((startOfToday - startOfDate) / 86_400_000);
+
+  if (dayDifference === 0) {
+    return new Intl.DateTimeFormat(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date);
+  }
+  if (dayDifference === 1) return "Yesterday";
+  return formatDate(value);
+}
+
+function isDashboardResponse(data) {
+  return (
+    data?.statistics &&
+    dashboardStatisticKeys.every((key) => Number.isFinite(Number(data.statistics[key]))) &&
+    Array.isArray(data.recentUsers) &&
+    Array.isArray(data.recentExperiences)
   );
+}
+
+function formatNumber(value) {
+  return Number(value).toLocaleString();
 }
 
 export default function AdminDashboard() {
   const [dashboard, setDashboard] = useState(null);
+  const [evidence, setEvidence] = useState([]);
+  const [verificationAvailable, setVerificationAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
-    api("/admin/dashboard")
-      .then((data) => {
-        if (active) setDashboard(data);
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.message || "Unable to load dashboard.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
 
+    async function loadDashboard() {
+      const [dashboardResult, evidenceResult] = await Promise.allSettled([
+        api("/admin/dashboard"),
+        api("/admin/evidence"),
+      ]);
+
+      if (!active) return;
+
+      if (dashboardResult.status === "rejected") {
+        setError(
+          dashboardResult.reason?.message || "Unable to load dashboard.",
+        );
+      } else if (!isDashboardResponse(dashboardResult.value)) {
+        setError("The server returned an invalid dashboard response.");
+      } else {
+        setDashboard(dashboardResult.value);
+      }
+
+      if (evidenceResult.status === "fulfilled" && Array.isArray(evidenceResult.value?.data)) {
+        setEvidence(evidenceResult.value.data);
+        setVerificationAvailable(true);
+      } else {
+        setEvidence([]);
+        setVerificationAvailable(false);
+      }
+      setLoading(false);
+    }
+
+    void loadDashboard();
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
+
+  const activities = useMemo(() => {
+    if (!dashboard) return [];
+    return [
+      ...dashboard.recentUsers.map((user) => ({
+        id: `user-${user.id}`,
+        createdAt: user.created_at,
+        activity: `New user registered: ${user.name}`,
+      })),
+      ...dashboard.recentExperiences.map((experience) => ({
+        id: `experience-${experience.id}`,
+        createdAt: experience.created_at,
+        activity: `${experience.user_name} added ${experience.job_title} at ${experience.company_name}`,
+      })),
+      ...evidence.map((record) => ({
+        id: `evidence-${record.id}`,
+        createdAt: record.created_at,
+        activity: `Evidence submitted: ${record.document_title}`,
+      })),
+    ]
+      .sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt))
+      .slice(0, 8);
+  }, [dashboard, evidence]);
+
+  const pendingVerifications = verificationAvailable
+    ? evidence.filter((record) => record.verification_status === "PENDING").length
+    : null;
+
+  const statistics = dashboard?.statistics;
+  const metricValues = {
+    totalUsers: statistics?.totalUsers,
+    totalProfessionals: statistics?.totalProfessionals,
+    totalEmployers: statistics?.totalEmployers,
+    pendingVerifications,
+  };
 
   return (
-    <ExperiencePageLayout
-      breadcrumbs={[{ label: "Home", to: "/" }, { label: "Admin Dashboard" }]}
-      title="Admin Dashboard"
+    <AdminPageLayout
+      breadcrumbs={[{ label: "Home", to: "/" }, { label: "Dashboard" }]}
+      title="Admin dashboard"
     >
-      {error && <div className="mt-4"><Alert>{error}</Alert></div>}
+      {error && (
+        <div className="mt-4 space-y-3">
+          <Alert>{error}</Alert>
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setLoading(true);
+              setReloadKey((key) => key + 1);
+            }}
+            className="text-sm font-semibold text-[#14325C] underline underline-offset-2"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
       {loading ? (
-        <p className="mt-6 text-sm text-slate-600" role="status">Loading dashboard…</p>
-      ) : !error && dashboard && (
+        <p className="mt-5 text-sm text-slate-600" role="status">
+          Loading dashboard...
+        </p>
+      ) : !error && dashboard ? (
         <>
-          <section aria-label="Platform statistics" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {statisticCards.map(([label, key]) => (
-              <article key={key} className="rounded-xl border border-[#e1e6ef] bg-white p-4 shadow-sm">
-                <p className="text-2xl font-bold text-[#14325C]">{dashboard.statistics[key].toLocaleString()}</p>
-                <h2 className="mt-1 text-sm font-medium text-[#172744]">{label}</h2>
-              </article>
-            ))}
+          {!verificationAvailable && (
+            <div className="mt-4">
+              <Alert>Verification statistics are currently unavailable.</Alert>
+            </div>
+          )}
+          <section
+            aria-label="Platform statistics"
+            className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          >
+            {statisticCards.map((card) => {
+              const value = card.key ? metricValues[card.key] : card.value;
+              return (
+                <article
+                  key={card.label}
+                  className="min-h-[78px] rounded-lg border border-[#e1e6ef] bg-white px-3 py-2.5"
+                >
+                  <p className="text-xl font-bold leading-6 text-[#17345d]">
+                    {value === null || value === undefined
+                      ? "—"
+                      : formatNumber(value)}
+                  </p>
+                  <h2 className="mt-1 text-[10px] text-slate-500">
+                    {card.label}
+                    {card.unavailable && " · Data unavailable"}
+                  </h2>
+                </article>
+              );
+            })}
           </section>
 
-          <div className="mt-6 grid gap-5 lg:grid-cols-2">
-            <section aria-labelledby="recent-users-heading" className="rounded-xl border border-[#e1e6ef] bg-white p-4 shadow-sm">
-              <h2 id="recent-users-heading" className="font-semibold text-[#172744]">Recent registered users</h2>
-              {dashboard.recentUsers.length === 0 ? (
-                <p className="py-6 text-sm text-slate-500">No users have registered yet.</p>
-              ) : (
-                <ul className="mt-3 divide-y divide-slate-100">
-                  {dashboard.recentUsers.map((user) => (
-                    <li key={user.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
-                      <span><span className="block font-medium text-[#172744]">{user.name}</span><span className="text-slate-500">{user.email}</span></span>
-                      <span className="text-right text-xs text-slate-500">{user.role === "USER" ? user.profile_type || "USER" : user.role}<br />{formatDate(user.created_at)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section aria-labelledby="recent-experiences-heading" className="rounded-xl border border-[#e1e6ef] bg-white p-4 shadow-sm">
-              <h2 id="recent-experiences-heading" className="font-semibold text-[#172744]">Recent hospitality experiences</h2>
-              {dashboard.recentExperiences.length === 0 ? (
-                <p className="py-6 text-sm text-slate-500">No experiences have been added yet.</p>
-              ) : (
-                <ul className="mt-3 divide-y divide-slate-100">
-                  {dashboard.recentExperiences.map((experience) => (
-                    <li key={experience.id} className="py-3 text-sm">
-                      <p className="font-medium text-[#172744]">{experience.job_title} · {experience.company_name}</p>
-                      <p className="mt-1 text-xs text-slate-500">{experience.user_name} · {experience.country} · {formatDate(experience.created_at)}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
-
-          <section aria-labelledby="admin-sections-heading" className="mt-6">
-            <h2 id="admin-sections-heading" className="font-semibold text-[#172744]">Admin sections</h2>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {futureSections.map((section) => (
-                section === "Users management" ? (
-                  <Link key={section} to="/admin/users" className="rounded-lg border border-[#e1e6ef] bg-white px-4 py-3 text-sm font-semibold text-[#14325C] hover:bg-slate-50">
-                    Manage Users
-                  </Link>
-                ) : (
-                  <div key={section} aria-disabled="true" className="rounded-lg border border-dashed border-[#cbd5e1] bg-white px-4 py-3 text-sm text-slate-500">
-                    {section} <span className="text-xs">· Coming soon</span>
-                  </div>
-                )
-              ))}
-              <Link to="/experiences" className="rounded-lg border border-[#e1e6ef] bg-white px-4 py-3 text-sm font-medium text-[#14325C] hover:bg-slate-50">Browse experiences</Link>
+          <section aria-labelledby="recent-activity-heading" className="mt-5">
+            <h2
+              id="recent-activity-heading"
+              className="text-xs font-semibold text-[#172744]"
+            >
+              Recent activity
+            </h2>
+            <div className="mt-2 overflow-x-auto rounded-lg border border-[#e1e6ef] bg-white">
+              <table className="w-full min-w-[480px] border-collapse text-left text-[10px]">
+                <thead>
+                  <tr className="border-b border-[#e1e6ef] text-[9px] uppercase tracking-wide text-slate-500">
+                    <th scope="col" className="w-[48%] px-2.5 py-2 font-medium">
+                      Time
+                    </th>
+                    <th scope="col" className="px-2.5 py-2 font-medium">
+                      Activity
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activities.length === 0 ? (
+                    <tr>
+                      <td colSpan={2} className="px-2.5 py-4 text-center text-slate-500">
+                        No recent activity is available.
+                      </td>
+                    </tr>
+                  ) : (
+                    activities.map((item) => (
+                      <tr key={item.id} className="border-b border-[#e1e6ef] last:border-b-0">
+                        <td className="whitespace-nowrap px-2.5 py-2 text-[#263957]">
+                          {formatActivityTime(item.createdAt)}
+                        </td>
+                        <td className="px-2.5 py-2 text-[#263957]">
+                          {item.activity}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </section>
         </>
-      )}
-    </ExperiencePageLayout>
+      ) : null}
+    </AdminPageLayout>
   );
 }

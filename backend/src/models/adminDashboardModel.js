@@ -1,7 +1,7 @@
 import pool from "../config/db.js";
 
 export async function getAdminDashboardData() {
-  const [statistics, users, experiences] = await Promise.all([
+  const [statistics, users, experiences, experienceCount] = await Promise.all([
     pool.query(`
       SELECT
         COUNT(*) AS total_users,
@@ -41,7 +41,7 @@ export async function getAdminDashboardData() {
       totalUsers: Number(counts.total_users),
       totalProfessionals: Number(counts.total_professionals),
       totalEmployers: Number(counts.total_employers),
-      totalExperiences: Number(experiences.rows[0].total_experiences),
+      totalExperiences: Number(experienceCount.rows[0].total_experiences),
       totalAdministrators: Number(counts.total_administrators),
     },
     recentUsers: users.rows,
