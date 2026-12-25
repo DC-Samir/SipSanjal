@@ -21,6 +21,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import EvidenceVerification from "./pages/EvidenceVerification";
+import AdminOpportunities from "./pages/AdminOpportunities";
 export default function App() {
   useEffect(() => {
     api("/health").then(console.log).catch(console.error);
@@ -54,6 +55,7 @@ export default function App() {
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/users" element={<AdminUsers />} />
           <Route path="/admin/evidence" element={<EvidenceVerification />} />
+          <Route path="/admin/opportunities" element={<AdminOpportunities />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>
