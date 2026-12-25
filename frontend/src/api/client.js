@@ -9,11 +9,12 @@ export async function api(path, { method = "GET", body } = {}) {
 
   try {
     try {
+      const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
       response = await fetch(`${API_URL}${path}`, {
         method,
         credentials: "include",
-        headers: body ? { "Content-Type": "application/json" } : undefined,
-        body: body ? JSON.stringify(body) : undefined,
+        headers: body && !isFormData ? { "Content-Type": "application/json" } : undefined,
+        body: isFormData ? body : body ? JSON.stringify(body) : undefined,
         signal: controller.signal,
       });
     } catch (error) {

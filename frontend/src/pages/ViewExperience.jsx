@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import ExperiencePageLayout from "../components/ExperiencePageLayout";
 import Alert from "../components/ui/Alert";
+import { useAuth } from "../hooks/useAuth";
+import { getExperienceEvidence, uploadExperienceEvidence } from "../api/evidence";
 
 function isValidExperienceId(id) {
   const numericId = Number(id);
@@ -53,6 +55,8 @@ function ValueList({ values }) {
 
 export default function ViewExperience() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const isProfessional = user?.role === "USER" && user?.profile_type === "PROFESSIONAL";
   const validId = isValidExperienceId(id);
   const [result, setResult] = useState({
     id: null,
@@ -60,6 +64,13 @@ export default function ViewExperience() {
     experience: null,
     error: "",
   });
+  const [evidence, setEvidence] = useState([]);
+  const [evidenceError, setEvidenceError] = useState("");
+  const [uploadMessage, setUploadMessage] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [documentTitle, setDocumentTitle] = useState("");
+  const [documentType, setDocumentType] = useState("Employment document");
+  const [documentFile, setDocumentFile] = useState(null);
 
   useEffect(() => {
     if (!validId) return undefined;
@@ -101,6 +112,49 @@ export default function ViewExperience() {
       active = false;
     };
   }, [id, validId]);
+
+  useEffect(() => {
+    if (!validId || !isProfessional) return undefined;
+    let active = true;
+    getExperienceEvidence(id)
+      .then((response) => {
+        if (active) setEvidence(Array.isArray(response?.data) ? response.data : []);
+      })
+      .catch((requestError) => {
+        if (active) setEvidenceError(requestError.message || "Unable to load evidence documents.");
+      });
+    return () => { active = false; };
+  }, [id, validId, isProfessional]);
+
+  async function handleEvidenceUpload(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!documentFile) {
+      setEvidenceError("Choose a PDF, JPG, JPEG, or PNG document to upload.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("document", documentFile);
+    formData.append("document_title", documentTitle.trim());
+    formData.append("document_type", documentType);
+    setUploading(true);
+    setEvidenceError("");
+    setUploadMessage("");
+    try {
+      const response = await uploadExperienceEvidence(id, formData);
+      if (!response?.data) throw new Error("The server returned an invalid upload response.");
+      setEvidence((current) => [response.data, ...current]);
+      setUploadMessage("Evidence uploaded and submitted for verification.");
+      setDocumentTitle("");
+      setDocumentFile(null);
+      form.reset();
+    } catch (requestError) {
+      setEvidenceError(requestError.message || "Unable to upload this evidence document.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   const currentResult = result.id === id ? result : null;
   const status = !validId ? "not-found" : currentResult?.status || "loading";
@@ -157,6 +211,7 @@ export default function ViewExperience() {
       )}
 
       {status === "success" && experience && (
+        <>
         <section className="mt-4 rounded-xl border border-[#e1e6ef] bg-white p-4 shadow-sm sm:p-6">
           <div className="border-b border-[#e1e6ef] pb-4">
             <h2 className="text-lg font-bold text-[#172744]">
@@ -209,6 +264,73 @@ export default function ViewExperience() {
             </div>
           </dl>
         </section>
+        {isProfessional && (
+          <section aria-labelledby="experience-evidence-heading" className="mt-4 rounded-xl border border-[#e1e6ef] bg-white p-4 shadow-sm sm:p-6">
+            <h2 id="experience-evidence-heading" className="text-base font-semibold text-[#172744]">Evidence documents</h2>
+            <p className="mt-1 text-xs text-slate-600">Upload a PDF, JPG, JPEG, or PNG file up to 10 MB.</p>
+            {evidenceError && <div className="mt-3"><Alert>{evidenceError}</Alert></div>}
+            {uploadMessage && <div className="mt-3"><Alert type="success">{uploadMessage}</Alert></div>}
+            <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={handleEvidenceUpload}>
+              <label className="text-xs font-medium text-slate-600">
+                Document title
+                <input
+                  required
+                  maxLength={200}
+                  value={documentTitle}
+                  onChange={(event) => setDocumentTitle(event.target.value)}
+                  className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
+                  placeholder="For example, Food safety certificate"
+                />
+              </label>
+              <label className="text-xs font-medium text-slate-600">
+                Evidence type
+                <select
+                  value={documentType}
+                  onChange={(event) => setDocumentType(event.target.value)}
+                  className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
+                >
+                  <option>Employment document</option>
+                  <option>Certificate</option>
+                  <option>Reference letter</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              <label className="text-xs font-medium text-slate-600 sm:col-span-2">
+                Document file
+                <input
+                  required
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                  onChange={(event) => setDocumentFile(event.target.files?.[0] || null)}
+                  className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold"
+                />
+              </label>
+              <div className="sm:col-span-2">
+                <button type="submit" disabled={uploading} className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[#14325C] px-4 text-xs font-semibold text-white hover:bg-[#102947] disabled:cursor-not-allowed disabled:opacity-60">
+                  {uploading ? "Uploading..." : "Upload evidence"}
+                </button>
+              </div>
+            </form>
+            <div className="mt-5 border-t border-[#e1e6ef] pt-4">
+              <h3 className="text-xs font-semibold text-[#172744]">Submitted evidence</h3>
+              {evidence.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-500">No evidence has been submitted for this experience.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-slate-100">
+                  {evidence.map((item) => (
+                    <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
+                      <span className="font-medium text-[#172744]">{item.document_title} <span className="font-normal text-slate-500">· {item.document_type}</span></span>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-medium ${item.verification_status === "VERIFIED" ? "bg-emerald-50 text-emerald-700" : item.verification_status === "REJECTED" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"}`}>
+                        {item.verification_status === "VERIFIED" ? "Verified" : item.verification_status === "REJECTED" ? "Rejected" : "Pending"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        )}
+        </>
       )}
     </ExperiencePageLayout>
   );

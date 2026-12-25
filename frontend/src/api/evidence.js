@@ -14,3 +14,14 @@ export function updateEvidenceVerification(id, verificationStatus, adminRemarks 
     body: { verification_status: verificationStatus, admin_remarks: adminRemarks },
   });
 }
+
+export function getExperienceEvidence(experienceId) {
+  return api(`/experiences/${experienceId}/evidence`);
+}
+
+export function uploadExperienceEvidence(experienceId, formData) {
+  return api(`/experiences/${experienceId}/evidence`, {
+    method: "POST",
+    body: formData,
+  });
+}
