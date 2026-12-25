@@ -1,3 +1,4 @@
+import ManageOpportunities from "./pages/ManageOpportunities";
 import Home from "./pages/Home";
 import Layout from "./components/layout/Layout";
 import { Routes, Route } from "react-router-dom";
@@ -19,6 +20,7 @@ import GuestRoute from "./routes/GuestRoute";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
+import EvidenceVerification from "./pages/EvidenceVerification";
 export default function App() {
   useEffect(() => {
     api("/health").then(console.log).catch(console.error);
@@ -42,6 +44,7 @@ export default function App() {
         <Route path="/terms" element={<TermsAndConditions />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/employer/opportunities" element={<ManageOpportunities />} />
           <Route path="/experiences" element={<MyExperiences />} />
           <Route path="/experiences/new" element={<AddExperience />} />
           <Route path="/experiences/:id/edit" element={<EditExperience />} />
@@ -50,6 +53,7 @@ export default function App() {
         <Route element={<ProtectedRoute role="ADMIN" />}>
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/evidence" element={<EvidenceVerification />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>

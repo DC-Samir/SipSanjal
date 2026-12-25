@@ -5,6 +5,7 @@ import ThemeToggle from "../ui/ThemeToggle";
 const navigationItems = [
   { label: "Dashboard", to: "/admin", exact: true },
   { label: "Users", to: "/admin/users" },
+  { label: "Evidence Verification", to: "/admin/evidence" },
 ];
 
 function getInitials(name = "") {

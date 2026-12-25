@@ -5,6 +5,16 @@ const EVIDENCE_PUBLIC_COLUMNS = `
   verification_status, admin_remarks, reviewed_by, reviewed_at,
   created_at, updated_at
 `;
+// Review queries include the professional and experience names used by the admin table.
+const EVIDENCE_REVIEW_COLUMNS = `
+  evidence.id, evidence.user_id, evidence.experience_id,
+  evidence.document_title, evidence.document_type,
+  evidence.verification_status, evidence.admin_remarks,
+  evidence.reviewed_by, evidence.reviewed_at,
+  evidence.created_at, evidence.updated_at,
+  owner.name AS professional_name,
+  experience.job_title, experience.company_name
+`;
 
 export async function createHospitalityEvidenceTable() {
   const client = await pool.connect();
@@ -82,9 +92,13 @@ export async function createHospitalityEvidence(
 
 export async function findHospitalityEvidenceById(id) {
   const result = await pool.query(
-    `SELECT ${EVIDENCE_PUBLIC_COLUMNS}
-     FROM hospitality_evidence
-     WHERE id = $1`,
+    `SELECT ${EVIDENCE_REVIEW_COLUMNS}
+     FROM hospitality_evidence AS evidence
+     JOIN users AS owner ON owner.id = evidence.user_id
+     JOIN hospitality_experiences AS experience
+       ON experience.id = evidence.experience_id
+      AND experience.user_id = evidence.user_id
+     WHERE evidence.id = $1`,
     [id],
   );
   return result.rows[0];
@@ -92,7 +106,9 @@ export async function findHospitalityEvidenceById(id) {
 
 export async function findHospitalityEvidenceByProfessionalId(userId) {
   const result = await pool.query(
-    `SELECT ${EVIDENCE_PUBLIC_COLUMNS}
+    `SELECT evidence.id, user_id, experience_id, document_title, document_type,
+            verification_status, admin_remarks, reviewed_by, reviewed_at,
+            evidence.created_at, updated_at
      FROM hospitality_evidence AS evidence
      JOIN users AS owner ON owner.id = evidence.user_id
      WHERE evidence.user_id = $1
@@ -106,11 +122,15 @@ export async function findHospitalityEvidenceByProfessionalId(userId) {
 
 export async function findAllHospitalityEvidenceForReview() {
   const result = await pool.query(
-    `SELECT ${EVIDENCE_PUBLIC_COLUMNS}
-     FROM hospitality_evidence
+    `SELECT ${EVIDENCE_REVIEW_COLUMNS}
+     FROM hospitality_evidence AS evidence
+     JOIN users AS owner ON owner.id = evidence.user_id
+     JOIN hospitality_experiences AS experience
+       ON experience.id = evidence.experience_id
+      AND experience.user_id = evidence.user_id
      ORDER BY
-       CASE verification_status WHEN 'PENDING' THEN 0 ELSE 1 END,
-       created_at ASC, id ASC`,
+       CASE evidence.verification_status WHEN 'PENDING' THEN 0 ELSE 1 END,
+       evidence.created_at ASC, evidence.id ASC`,
   );
   return result.rows;
 }
