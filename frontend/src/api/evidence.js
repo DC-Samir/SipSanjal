@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, apiFile } from "./client";
 
 export function getEvidence() {
   return api("/admin/evidence");
@@ -24,4 +24,12 @@ export function uploadExperienceEvidence(experienceId, formData) {
     method: "POST",
     body: formData,
   });
+}
+
+export function getEvidenceDocument(id) {
+  return apiFile(`/admin/evidence/${id}/document`);
+}
+
+export function downloadEvidenceDocument(id) {
+  return apiFile(`/admin/evidence/${id}/document?download=true`);
 }

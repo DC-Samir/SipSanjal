@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { getEvidence, getEvidenceById, updateEvidenceVerification } from "../api/evidence";
+import {
+  downloadEvidenceDocument,
+  getEvidence,
+  getEvidenceById,
+  getEvidenceDocument,
+  updateEvidenceVerification,
+} from "../api/evidence";
 import AdminPageLayout from "../components/layout/AdminPageLayout";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
@@ -25,7 +31,63 @@ function StatusBadge({ status }) {
   );
 }
 
+function getDocumentExtension(contentType) {
+  return {
+    "application/pdf": "pdf",
+    "image/jpeg": "jpg",
+    "image/png": "png",
+  }[contentType];
+}
+
 function EvidenceDetails({ evidence, onClose }) {
+  const [preview, setPreview] = useState({ status: "loading", url: "", type: "" });
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    let previewUrl;
+
+    getEvidenceDocument(evidence.id)
+      .then((blob) => {
+        if (!active) return;
+        const extension = getDocumentExtension(blob.type);
+        if (!extension) throw new Error("This evidence document format cannot be previewed.");
+        previewUrl = URL.createObjectURL(blob);
+        setPreview({ status: "ready", url: previewUrl, type: blob.type });
+      })
+      .catch((error) => {
+        if (active) setPreview({ status: "error", url: "", type: "", message: error.message || "Unable to load the document preview." });
+      });
+
+    return () => {
+      active = false;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [evidence.id]);
+
+  async function handleDownload() {
+    setDownloading(true);
+    setDownloadError("");
+    try {
+      const blob = await downloadEvidenceDocument(evidence.id);
+      const extension = getDocumentExtension(blob.type);
+      if (!extension) throw new Error("This evidence document format cannot be downloaded.");
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = `evidence-${evidence.id}.${extension}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    } catch (error) {
+      setDownloadError(error.message || "Unable to download the evidence document.");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
@@ -37,7 +99,7 @@ function EvidenceDetails({ evidence, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="evidence-details-title"
-        className="w-full max-w-lg rounded-xl border border-[#e1e6ef] bg-white p-5 shadow-xl sm:p-6"
+        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-[#e1e6ef] bg-white p-5 shadow-xl sm:p-6"
       >
         <div className="flex items-start justify-between gap-4">
           <h2 id="evidence-details-title" className="text-lg font-semibold text-[#172744]">Evidence details</h2>
@@ -68,9 +130,26 @@ function EvidenceDetails({ evidence, onClose }) {
             </div>
           )}
         </dl>
-        <p className="mt-5 rounded-lg bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
-          The evidence record is available, but the current backend does not provide a document preview or download.
-        </p>
+        <section className="mt-5 border-t border-[#e1e6ef] pt-4" aria-label="Evidence document">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-[#172744]">Document</h3>
+            <Button type="button" variant="outline" className="min-h-8 px-3 text-xs" disabled={downloading} onClick={handleDownload}>
+              {downloading ? "Preparing download..." : "Download document"}
+            </Button>
+          </div>
+          {downloadError && <div className="mt-3"><Alert>{downloadError}</Alert></div>}
+          {preview.status === "loading" ? (
+            <p className="mt-4 rounded-lg bg-slate-50 px-3 py-8 text-center text-sm text-slate-500" role="status">Loading document preview...</p>
+          ) : preview.status === "error" ? (
+            <div className="mt-4"><Alert>{preview.message}</Alert></div>
+          ) : preview.type === "application/pdf" ? (
+            <iframe title={`${evidence.document_title} preview`} src={preview.url} className="mt-4 h-[60vh] w-full rounded-lg border border-[#e1e6ef]" />
+          ) : (
+            <div className="mt-4 flex max-h-[60vh] justify-center overflow-auto rounded-lg border border-[#e1e6ef] bg-slate-50 p-2">
+              <img src={preview.url} alt={evidence.document_title} className="h-auto max-w-full object-contain" />
+            </div>
+          )}
+        </section>
       </section>
     </div>
   );

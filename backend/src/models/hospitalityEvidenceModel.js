@@ -104,6 +104,17 @@ export async function findHospitalityEvidenceById(id) {
   return result.rows[0];
 }
 
+// Keep the stored filename internal to the document streaming controller.
+export async function findHospitalityEvidenceStoredFilenameById(id) {
+  const result = await pool.query(
+    `SELECT file_path
+     FROM hospitality_evidence
+     WHERE id = $1`,
+    [id],
+  );
+  return result.rows[0]?.file_path;
+}
+
 export async function findHospitalityEvidenceByProfessionalId(userId) {
   const result = await pool.query(
     `SELECT evidence.id, user_id, experience_id, document_title, document_type,
