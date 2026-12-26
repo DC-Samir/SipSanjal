@@ -9,6 +9,8 @@ export default function Layout() {
     pathname === "/credentials" ||
     pathname === "/opportunities" ||
     pathname === "/opportunities/saved" ||
+    pathname.startsWith("/opportunities/") ||
+    pathname === "/applications" ||
     pathname === "/experiences" ||
     pathname.startsWith("/experiences/");
   const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");

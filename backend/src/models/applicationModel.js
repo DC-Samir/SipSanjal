@@ -72,6 +72,20 @@ export async function createApplication(professionalId, opportunityId) {
   return result.rows[0];
 }
 
+export async function findApplicationsByProfessionalId(professionalId) {
+  const result = await pool.query(
+    `SELECT ${APPLICATION_DETAILS}
+     FROM applications AS application
+     JOIN users AS applicant ON applicant.id = application.professional_id
+     JOIN opportunities AS opportunity ON opportunity.id = application.opportunity_id
+     JOIN users AS employer ON employer.id = opportunity.employer_id
+     WHERE application.professional_id = $1
+     ORDER BY application.applied_at DESC, application.id DESC`,
+    [professionalId],
+  );
+  return result.rows;
+}
+
 export async function findApplicationsForAdmin({ search, status, limit, offset }) {
   const [applications, count] = await Promise.all([
     pool.query(

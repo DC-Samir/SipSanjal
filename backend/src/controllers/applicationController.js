@@ -2,6 +2,7 @@ import {
   APPLICATION_STATUSES,
   createApplication,
   findApplicationDetailsById,
+  findApplicationsByProfessionalId,
   findApplicationsForAdmin,
   updateApplicationStatus,
 } from "../models/applicationModel.js";
@@ -34,6 +35,10 @@ export async function submitApplication(req, res) {
     }
     throw error;
   }
+}
+
+export async function listMyApplications(req, res) {
+  res.json(await findApplicationsByProfessionalId(req.userId));
 }
 
 export async function listApplicationsForAdmin(req, res) {

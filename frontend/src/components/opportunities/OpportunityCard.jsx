@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import Button from "../ui/Button";
 
 function formatDate(value) {
@@ -15,6 +16,7 @@ export default function OpportunityCard({
   opportunity,
   isSaved = false,
   busy = false,
+  showDetails = false,
   onSave,
   onRemove,
 }) {
@@ -51,15 +53,26 @@ export default function OpportunityCard({
             </div>
           </dl>
         </div>
-        <Button
-          type="button"
-          variant={isSaved ? "outline" : "primary"}
-          disabled={busy || (isSaved && !onRemove)}
-          onClick={isSaved ? onRemove : onSave}
-          className="min-h-9 shrink-0 rounded-lg px-3.5 text-[11px]"
-        >
-          {busy ? "Please wait..." : isSaved ? (onRemove ? "Remove saved" : "Saved") : "Save opportunity"}
-        </Button>
+        <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+          {showDetails && (
+            <Link
+              to={`/opportunities/${opportunity.id}`}
+              state={{ opportunity }}
+              className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#e1e6ef] px-3.5 text-[11px] font-semibold text-[#17345d] hover:bg-[#f5f7fb]"
+            >
+              View details
+            </Link>
+          )}
+          <Button
+            type="button"
+            variant={isSaved ? "outline" : "primary"}
+            disabled={busy || (isSaved && !onRemove)}
+            onClick={isSaved ? onRemove : onSave}
+            className="min-h-9 shrink-0 rounded-lg px-3.5 text-[11px]"
+          >
+            {busy ? "Please wait..." : isSaved ? (onRemove ? "Remove saved" : "Saved") : "Save opportunity"}
+          </Button>
+        </div>
       </div>
     </article>
   );

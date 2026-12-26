@@ -9,6 +9,10 @@ export function submitApplication(opportunityId) {
   });
 }
 
+export function getMyApplications() {
+  return api("/applications/mine");
+}
+
 export function getAdminApplications({ search = "", status = "ALL", page = 1, pageSize = 10 } = {}) {
   const params = new URLSearchParams({ search, status, page: String(page), pageSize: String(pageSize) });
   return api(`/admin/applications?${params}`);

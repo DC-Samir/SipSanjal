@@ -184,6 +184,7 @@ export default function FindOpportunities() {
                   <OpportunityCard
                     key={opportunity.id}
                     opportunity={opportunity}
+                    showDetails={!isSavedPage}
                     isSaved={isSavedPage || savedIds.has(opportunity.id)}
                     busy={busyId === opportunity.id}
                     onSave={() => void handleSave(opportunity)}
