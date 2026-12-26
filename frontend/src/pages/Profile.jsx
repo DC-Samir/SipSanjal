@@ -39,7 +39,7 @@ export default function Profile() {
         )}
 
         {canManagePhoto ? (
-          <AvatarUploader hasPhoto={hasPhoto} />
+          <AvatarUploader hasPhoto={hasPhoto} allowDelete={false} />
         ) : (
           <p className="mt-5 border-t border-[#e1e6ef] pt-4 text-sm text-slate-600">
             Profile photo uploads are available to professional and employer accounts.

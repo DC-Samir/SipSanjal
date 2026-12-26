@@ -31,6 +31,8 @@ import OpportunityDetails from "./pages/OpportunityDetails";
 import SearchProfessionals from "./pages/SearchProfessionals";
 import Forbidden from "./pages/Forbidden";
 import RoleRoute from "./routes/RoleRoute";
+import RequireProfilePhoto from "./routes/RequireProfilePhoto";
+import ProfilePhotoOnboarding from "./pages/ProfilePhotoOnboarding";
 export default function App() {
   useEffect(() => {
     api("/health").then(console.log).catch(console.error);
@@ -53,24 +55,30 @@ export default function App() {
         />
         <Route path="/terms" element={<TermsAndConditions />} />
         <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/credentials" element={<SkillsCertifications />} />
-          <Route path="/opportunities" element={<FindOpportunities />} />
-          <Route path="/opportunities/saved" element={<FindOpportunities />} />
-          <Route path="/opportunities/:id" element={<OpportunityDetails />} />
-          <Route path="/applications" element={<Applications />} />
+          <Route
+            path="/profile-photo-onboarding"
+            element={<ProfilePhotoOnboarding />}
+          />
           <Route path="/forbidden" element={<Forbidden />} />
-          <Route element={<RoleRoute roles={["ADMIN"]} profileTypes={["EMPLOYER"]} />}>
-            <Route path="/professionals" element={<SearchProfessionals />} />
+          <Route element={<RequireProfilePhoto />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/credentials" element={<SkillsCertifications />} />
+            <Route path="/opportunities" element={<FindOpportunities />} />
+            <Route path="/opportunities/saved" element={<FindOpportunities />} />
+            <Route path="/opportunities/:id" element={<OpportunityDetails />} />
+            <Route path="/applications" element={<Applications />} />
+            <Route element={<RoleRoute roles={["ADMIN"]} profileTypes={["EMPLOYER"]} />}>
+              <Route path="/professionals" element={<SearchProfessionals />} />
+            </Route>
+            <Route path="/employer/opportunities" element={<ManageOpportunities />} />
+            <Route path="/experiences" element={<MyExperiences />} />
+            <Route element={<RoleRoute roles={["ADMIN"]} profileTypes={["PROFESSIONAL"]} />}>
+              <Route path="/experiences/new" element={<AddExperience />} />
+              <Route path="/experiences/:id/edit" element={<EditExperience />} />
+            </Route>
+            <Route path="/experiences/:id" element={<ViewExperience />} />
           </Route>
-          <Route path="/employer/opportunities" element={<ManageOpportunities />} />
-          <Route path="/experiences" element={<MyExperiences />} />
-          <Route element={<RoleRoute roles={["ADMIN"]} profileTypes={["PROFESSIONAL"]} />}>
-            <Route path="/experiences/new" element={<AddExperience />} />
-            <Route path="/experiences/:id/edit" element={<EditExperience />} />
-          </Route>
-          <Route path="/experiences/:id" element={<ViewExperience />} />
         </Route>
         <Route element={<ProtectedRoute role="ADMIN" />}>
           <Route path="/admin" element={<AdminDashboard />} />

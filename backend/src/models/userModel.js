@@ -179,6 +179,17 @@ export async function findProfilePhotoReference(userId) {
   return result.rows[0]?.profile_photo ?? null;
 }
 
+// This internal helper returns the reference only to backend middleware, never to an API response.
+export async function findProfilePhotoRequirementStatus(userId) {
+  const result = await pool.query(
+    `SELECT role, profile_type, profile_photo
+     FROM users
+     WHERE id = $1`,
+    [userId],
+  );
+  return result.rows[0];
+}
+
 export async function clearProfilePhotoReference(userId) {
   const client = await pool.connect();
   try {

@@ -72,7 +72,7 @@ export default function Register() {
         profileType: form.profileType,
         termsAccepted: form.termsAccepted,
       });
-      navigate("/login", { replace: true, state: { registered: true } });
+      navigate("/profile-photo-onboarding", { replace: true });
     } catch (error) {
       setServerError(error.message);
     } finally {

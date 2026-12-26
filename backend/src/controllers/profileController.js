@@ -1,7 +1,6 @@
 import { lstat } from "node:fs/promises";
 import path from "node:path";
 import {
-  clearProfilePhotoReference,
   findProfilePhotoReference,
   replaceProfilePhotoReference,
 } from "../models/userModel.js";
@@ -101,24 +100,13 @@ export async function uploadCurrentProfilePhoto(req, res) {
 
   res.status(200).json({
     message: "Profile photo uploaded",
-    data: { profile_photo: result.filename },
+    data: { has_profile_photo: true },
   });
 }
 
-export async function deleteCurrentProfilePhoto(req, res) {
-  const result = await clearProfilePhotoReference(req.userId);
-  if (!result) {
-    throw new AppError("Only professional and employer profiles can remove a photo.", 403);
-  }
-
-  if (result.previousFilename) {
-    try {
-      // The database reference is cleared before the private file is removed.
-      await removeProfilePhotoFile(result.previousFilename);
-    } catch (error) {
-      console.error("Could not remove the deleted profile photo file:", error.message);
-    }
-  }
-
-  res.json({ message: "Profile photo deleted" });
+export async function deleteCurrentProfilePhoto() {
+  throw new AppError(
+    "Professional and employer accounts must keep a profile photo.",
+    403,
+  );
 }

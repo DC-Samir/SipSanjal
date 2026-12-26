@@ -129,6 +129,9 @@ export async function register(req, res) {
     }
     throw error;
   }
+  // Start the session with the same cookie settings as login so photo onboarding can begin.
+  const token = signToken(user.id, user.role);
+  res.cookie(COOKIE_NAME, token, cookieOptions);
   res.status(201).json({ message: "Registered successfully", user });
 }
 

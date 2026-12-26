@@ -43,7 +43,10 @@ export default function AuthProvider({ children }) {
     setLoading(false);
   }
   async function register(details) {
-    await registerUser(details);
+    const data = await registerUser(details);
+    loginCompleted.current = true;
+    setUser(data.user);
+    setLoading(false);
   }
   async function logout() {
     await logoutUser();

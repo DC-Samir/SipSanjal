@@ -12,7 +12,11 @@ const allowedPhotoTypes = new Map([
   [".webp", "image/webp"],
 ]);
 
-export default function AvatarUploader({ hasPhoto }) {
+export default function AvatarUploader({
+  hasPhoto,
+  allowDelete = false,
+  onUploaded,
+}) {
   const { refreshProfilePhoto } = useAuth();
   const inputRef = useRef(null);
   const previewUrlRef = useRef("");
@@ -81,6 +85,7 @@ export default function AvatarUploader({ hasPhoto }) {
       if (inputRef.current) inputRef.current.value = "";
       refreshProfilePhoto();
       setMessage("Profile photo updated.");
+      onUploaded?.();
     } catch (requestError) {
       setError(requestError.message || "Unable to upload your profile photo.");
     } finally {
@@ -124,7 +129,7 @@ export default function AvatarUploader({ hasPhoto }) {
         <Button type="submit" disabled={!photoFile || uploading || deleting} className="min-h-10 px-4 text-sm">
           {uploading ? "Uploading..." : hasPhoto ? "Replace photo" : "Upload photo"}
         </Button>
-        {hasPhoto && (
+        {hasPhoto && allowDelete && (
           <Button type="button" variant="outline" disabled={uploading || deleting} onClick={handleDelete} className="min-h-10 px-4 text-sm">
             {deleting ? "Deleting..." : "Delete photo"}
           </Button>
