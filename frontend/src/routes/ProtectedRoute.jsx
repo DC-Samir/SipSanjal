@@ -1,6 +1,8 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import NotFound from "../pages/NotFound";
+
+const NotFound = lazy(() => import("../pages/NotFound"));
 export default function ProtectedRoute({ role }) {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -11,7 +13,11 @@ export default function ProtectedRoute({ role }) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
   if (role && user.role !== role) {
-    return <NotFound />;
+    return (
+      <Suspense fallback={<p role="status" className="p-10 text-center text-slate-600">Loading page...</p>}>
+        <NotFound />
+      </Suspense>
+    );
   }
   return <Outlet />;
 }
