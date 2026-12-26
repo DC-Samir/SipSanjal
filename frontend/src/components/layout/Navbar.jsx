@@ -26,7 +26,11 @@ export default function Navbar() {
     <header className="bg-white">
       <Container
         maxWidth="1200px"
-        className="flex h-14 items-center justify-between px-4"
+        className={
+          user
+            ? "flex min-h-14 flex-wrap items-center justify-between gap-y-2 px-4 py-2 sm:h-14 sm:flex-nowrap sm:gap-y-0 sm:py-0"
+            : "flex h-14 items-center justify-between px-4"
+        }
       >
         <Link
           to={user ? "/dashboard" : "/"}
@@ -50,7 +54,13 @@ export default function Navbar() {
             ))}
           </nav>
         )}
-        <div className="flex items-center gap-3">
+        <div
+          className={
+            user
+              ? "ml-auto flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-nowrap sm:gap-3"
+              : "flex items-center gap-3"
+          }
+        >
           <ThemeToggle />
           {user ? (
             <>
@@ -64,14 +74,15 @@ export default function Navbar() {
                 as={Link}
                 to="/dashboard"
                 variant="ghost"
-                className="min-h-8 px-2 text-xs"
+                className="min-h-8 px-2 text-[11px] sm:text-xs"
               >
-                Dashboard
+                <span className="sm:hidden">Home</span>
+                <span className="hidden sm:inline">Dashboard</span>
               </Button>
               <Button
                 variant="outline"
                 onClick={handleLogout}
-                className="min-h-8 px-3 text-xs"
+                className="min-h-8 px-2 text-[11px] sm:px-3 sm:text-xs"
               >
                 Log out
               </Button>

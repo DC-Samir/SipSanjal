@@ -110,7 +110,7 @@ export default function SearchProfessionals() {
         onSubmit={(event) => event.preventDefault()}
         className="mt-4 rounded-xl border border-[#e1e6ef] bg-white p-4 shadow-sm sm:p-5"
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <Input
             id="professional-search"
             label="Search professionals"
