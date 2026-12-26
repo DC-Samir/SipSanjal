@@ -1,7 +1,6 @@
 import opportunityRoutes from "./src/routes/opportunityRoutes.js";
 import applicationRoutes from "./src/routes/applicationRoutes.js";
 import express from "express";
-import studentsRoutes from "./src/routes/studentRoutes.js"
 import experiencesRoutes from "./src/routes/experienceRoutes.js";
 import { logger } from "./src/middleware/logger.js";
 import { notFound } from "./src/middleware/notFound.js";
@@ -16,7 +15,6 @@ import profileRoutes from "./src/routes/profileRoutes.js";
 import credentialRoutes from "./src/routes/credentialRoutes.js";
 import savedOpportunityRoutes from "./src/routes/savedOpportunityRoutes.js";
 import professionalDirectoryRoutes from "./src/routes/professionalDirectoryRoutes.js";
-import { protect } from "./src/middleware/authMiddleware.js";
 import cors from "cors";
 
 const app = express();
@@ -60,7 +58,6 @@ app.get("/api/about", (req, res) => {
   });
 });
 
-app.use("/api/students",protect, studentsRoutes);
 app.use("/api/experiences", experiencesRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
