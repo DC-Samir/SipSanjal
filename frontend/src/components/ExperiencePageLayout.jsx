@@ -10,6 +10,7 @@ const navigationItems = [
   { label: "Find Opportunities", to: "/opportunities" },
   { label: "Applications", to: "/applications" },
   { label: "Saved", to: "/opportunities/saved" },
+  { label: "Professional Directory", to: "/professionals" },
   { label: "Profile", to: "/profile" },
 ];
 
@@ -22,6 +23,7 @@ function isNavigationItemActive(item, pathname) {
   }
   if (item.to === "/opportunities/saved") return pathname === "/opportunities/saved";
   if (item.to === "/applications") return pathname === "/applications";
+  if (item.to === "/professionals") return pathname === "/professionals";
   return item.to === "/experiences" && pathname.startsWith("/experiences");
 }
 
@@ -43,6 +45,9 @@ export default function ExperiencePageLayout({
         : user?.role === "USER" && user?.profile_type === "PROFESSIONAL"
           ? "Professional"
           : "Account";
+  const canViewProfessionals =
+    user?.role === "ADMIN" ||
+    (user?.role === "USER" && user?.profile_type === "EMPLOYER");
 
   async function handleLogout() {
     await logout();
@@ -65,7 +70,9 @@ export default function ExperiencePageLayout({
           aria-label="Professional navigation"
           className="mt-4 flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible"
         >
-          {navigationItems.map((item) => {
+          {navigationItems
+            .filter((item) => item.to !== "/professionals" || canViewProfessionals)
+            .map((item) => {
             const active = isNavigationItemActive(item, pathname);
             return item.to ? (
               <Link
@@ -89,7 +96,7 @@ export default function ExperiencePageLayout({
                 {item.label}
               </span>
             );
-          })}
+            })}
         </nav>
       </aside>
 

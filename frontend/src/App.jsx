@@ -28,6 +28,9 @@ import SkillsCertifications from "./pages/SkillsCertifications";
 import FindOpportunities from "./pages/FindOpportunities";
 import Applications from "./pages/Applications";
 import OpportunityDetails from "./pages/OpportunityDetails";
+import SearchProfessionals from "./pages/SearchProfessionals";
+import Forbidden from "./pages/Forbidden";
+import RoleRoute from "./routes/RoleRoute";
 export default function App() {
   useEffect(() => {
     api("/health").then(console.log).catch(console.error);
@@ -57,6 +60,10 @@ export default function App() {
           <Route path="/opportunities/saved" element={<FindOpportunities />} />
           <Route path="/opportunities/:id" element={<OpportunityDetails />} />
           <Route path="/applications" element={<Applications />} />
+          <Route path="/forbidden" element={<Forbidden />} />
+          <Route element={<RoleRoute roles={["ADMIN"]} profileTypes={["EMPLOYER"]} />}>
+            <Route path="/professionals" element={<SearchProfessionals />} />
+          </Route>
           <Route path="/employer/opportunities" element={<ManageOpportunities />} />
           <Route path="/experiences" element={<MyExperiences />} />
           <Route path="/experiences/new" element={<AddExperience />} />

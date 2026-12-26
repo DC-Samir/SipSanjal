@@ -15,6 +15,7 @@ import evidenceRoutes from "./src/routes/evidenceRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
 import credentialRoutes from "./src/routes/credentialRoutes.js";
 import savedOpportunityRoutes from "./src/routes/savedOpportunityRoutes.js";
+import professionalDirectoryRoutes from "./src/routes/professionalDirectoryRoutes.js";
 import { protect } from "./src/middleware/authMiddleware.js";
 import cors from "cors";
 
@@ -67,6 +68,7 @@ app.use("/api/admin/evidence", evidenceRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/credentials", credentialRoutes);
 app.use("/api/saved-opportunities", savedOpportunityRoutes);
+app.use("/api/professionals", professionalDirectoryRoutes);
 
 app.use("/api/opportunities", opportunityRoutes);
 app.use("/api/applications", applicationRoutes);
