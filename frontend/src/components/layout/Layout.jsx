@@ -6,6 +6,9 @@ export default function Layout() {
   const { pathname } = useLocation();
   const isPortalPage =
     pathname === "/dashboard" ||
+    pathname === "/credentials" ||
+    pathname === "/opportunities" ||
+    pathname === "/opportunities/saved" ||
     pathname === "/experiences" ||
     pathname.startsWith("/experiences/");
   const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");

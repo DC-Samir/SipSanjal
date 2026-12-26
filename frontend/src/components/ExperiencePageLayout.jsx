@@ -6,16 +6,19 @@ import Avatar from "./ui/Avatar";
 const navigationItems = [
   { label: "Dashboard", to: "/dashboard" },
   { label: "Experience Passport", to: "/experiences" },
-  { label: "Skills & Certifications" },
-  { label: "Find Opportunities" },
+  { label: "Skills & Certifications", to: "/credentials" },
+  { label: "Find Opportunities", to: "/opportunities" },
   { label: "Applications" },
-  { label: "Saved" },
+  { label: "Saved", to: "/opportunities/saved" },
   { label: "Profile", to: "/profile" },
 ];
 
 function isNavigationItemActive(item, pathname) {
   if (item.to === "/dashboard") return pathname === "/dashboard";
   if (item.to === "/profile") return pathname === "/profile";
+  if (item.to === "/credentials") return pathname === "/credentials";
+  if (item.to === "/opportunities") return pathname === "/opportunities";
+  if (item.to === "/opportunities/saved") return pathname === "/opportunities/saved";
   return item.to === "/experiences" && pathname.startsWith("/experiences");
 }
 

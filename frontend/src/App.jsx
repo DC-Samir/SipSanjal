@@ -24,6 +24,8 @@ import EvidenceVerification from "./pages/EvidenceVerification";
 import AdminOpportunities from "./pages/AdminOpportunities";
 import AdminApplications from "./pages/AdminApplications";
 import Profile from "./pages/Profile";
+import SkillsCertifications from "./pages/SkillsCertifications";
+import FindOpportunities from "./pages/FindOpportunities";
 export default function App() {
   useEffect(() => {
     api("/health").then(console.log).catch(console.error);
@@ -48,6 +50,9 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/credentials" element={<SkillsCertifications />} />
+          <Route path="/opportunities" element={<FindOpportunities />} />
+          <Route path="/opportunities/saved" element={<FindOpportunities />} />
           <Route path="/employer/opportunities" element={<ManageOpportunities />} />
           <Route path="/experiences" element={<MyExperiences />} />
           <Route path="/experiences/new" element={<AddExperience />} />

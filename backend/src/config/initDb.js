@@ -4,6 +4,8 @@ import { ensureDatabase, testConnection } from "./db.js";
 import { createUsersTable } from "../models/userModel.js";
 import { createHospitalityExperiencesTable } from "../models/hospitalityExperienceModel.js";
 import { createHospitalityEvidenceTable } from "../models/hospitalityEvidenceModel.js";
+import { createCredentialsTable } from "../models/credentialModel.js";
+import { createSavedOpportunitiesTable } from "../models/savedOpportunityModel.js";
 export async function initDb() {
 await ensureDatabase();
 await testConnection();
@@ -11,5 +13,7 @@ await createUsersTable();
 await createHospitalityExperiencesTable();
 await createHospitalityEvidenceTable();
 await createOpportunitiesTable();
+await createSavedOpportunitiesTable();
 await createApplicationsTable();
+await createCredentialsTable();
 }
