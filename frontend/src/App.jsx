@@ -66,8 +66,10 @@ export default function App() {
           </Route>
           <Route path="/employer/opportunities" element={<ManageOpportunities />} />
           <Route path="/experiences" element={<MyExperiences />} />
-          <Route path="/experiences/new" element={<AddExperience />} />
-          <Route path="/experiences/:id/edit" element={<EditExperience />} />
+          <Route element={<RoleRoute roles={["ADMIN"]} profileTypes={["PROFESSIONAL"]} />}>
+            <Route path="/experiences/new" element={<AddExperience />} />
+            <Route path="/experiences/:id/edit" element={<EditExperience />} />
+          </Route>
           <Route path="/experiences/:id" element={<ViewExperience />} />
         </Route>
         <Route element={<ProtectedRoute role="ADMIN" />}>
