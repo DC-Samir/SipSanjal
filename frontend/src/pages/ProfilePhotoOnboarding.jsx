@@ -2,6 +2,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import AvatarUploader from "../components/profile/AvatarUploader";
 import ExperiencePageLayout from "../components/ExperiencePageLayout";
 import { useAuth } from "../hooks/useAuth";
+import { getAuthenticatedDestination } from "../utils/authRedirect";
 
 export default function ProfilePhotoOnboarding() {
   const { user } = useAuth();
@@ -11,11 +12,17 @@ export default function ProfilePhotoOnboarding() {
     user?.role === "USER" &&
     ["PROFESSIONAL", "EMPLOYER"].includes(user.profile_type);
 
-  if (!isEligibleUser) return <Navigate to="/dashboard" replace />;
+  if (!isEligibleUser) {
+    return <Navigate to={getAuthenticatedDestination(user)} replace />;
+  }
 
   function handleUploaded() {
     const destination = location.state?.from;
-    if (destination?.pathname && destination.pathname !== "/profile-photo-onboarding") {
+    const requestedPath = destination?.pathname;
+    const allowedDestination = requestedPath
+      ? getAuthenticatedDestination(user, requestedPath)
+      : null;
+    if (allowedDestination && allowedDestination === requestedPath) {
       navigate(
         {
           pathname: destination.pathname,
@@ -26,7 +33,7 @@ export default function ProfilePhotoOnboarding() {
       );
       return;
     }
-    navigate("/dashboard", { replace: true });
+    navigate(allowedDestination || getAuthenticatedDestination(user), { replace: true });
   }
 
   return (

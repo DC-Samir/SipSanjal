@@ -15,8 +15,11 @@ const navigationItems = [
 ];
 
 function isNavigationItemActive(item, pathname) {
-  if (item.to === "/dashboard") return pathname === "/dashboard";
+  if (item.to === "/dashboard" || item.to === "/employer") {
+    return pathname === item.to;
+  }
   if (item.to === "/profile") return pathname === "/profile";
+  if (item.to === "/employer/profile") return pathname === "/employer/profile";
   if (item.to === "/credentials") return pathname === "/credentials";
   if (item.to === "/opportunities") {
     return pathname === "/opportunities" || /^\/opportunities\/\d+$/.test(pathname);
@@ -36,6 +39,8 @@ export default function ExperiencePageLayout({
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const isEmployer = user?.role === "USER" && user?.profile_type === "EMPLOYER";
+  const dashboardPath = isEmployer ? "/employer" : "/dashboard";
   const displayName = user?.name || "Professional";
   const accountLabel =
     user?.role === "ADMIN"
@@ -48,6 +53,15 @@ export default function ExperiencePageLayout({
   const canViewProfessionals =
     user?.role === "ADMIN" ||
     (user?.role === "USER" && user?.profile_type === "EMPLOYER");
+  const visibleNavigationItems = isEmployer
+    ? [
+        { label: "Dashboard", to: "/employer" },
+        { label: "Professional Directory", to: "/professionals" },
+        { label: "Manage Opportunities", to: "/employer/opportunities" },
+        { label: "Company Profile", to: "/employer/profile" },
+        { label: "Profile", to: "/profile" },
+      ]
+    : navigationItems;
 
   async function handleLogout() {
     await logout();
@@ -58,7 +72,7 @@ export default function ExperiencePageLayout({
     <div className="min-h-screen flex-1 bg-[#f5f6fa] text-[#172744] md:grid md:grid-cols-[176px_minmax(0,1fr)]">
       <aside className="border-b border-[#e1e6ef] bg-white px-4 py-3 md:min-h-screen md:border-b-0 md:border-r md:px-3 md:py-5">
         <Link
-          to="/dashboard"
+          to={dashboardPath}
           className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#14325C]"
         >
           <span className="flex size-4 items-center justify-center rounded-[4px] bg-[#14325C] text-[10px] leading-none text-white">
@@ -67,10 +81,10 @@ export default function ExperiencePageLayout({
           SipSanjaal
         </Link>
         <nav
-          aria-label="Professional navigation"
+          aria-label={isEmployer ? "Employer navigation" : "Professional navigation"}
           className="mt-4 flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible"
         >
-          {navigationItems
+          {visibleNavigationItems
             .filter((item) => item.to !== "/professionals" || canViewProfessionals)
             .map((item) => {
             const active = isNavigationItemActive(item, pathname);
@@ -103,7 +117,7 @@ export default function ExperiencePageLayout({
       <div className="min-w-0">
         <header className="flex h-14 items-center justify-between border-b border-[#e1e6ef] bg-white px-4 sm:px-7">
           <span className="text-[11px] font-semibold text-[#263957]">
-            Professional Portal
+            {isEmployer ? "Employer Portal" : "Professional Portal"}
           </span>
           <div className="flex items-center gap-2.5">
             <ThemeToggle />

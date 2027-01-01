@@ -18,6 +18,7 @@ const VerifyOTP = lazy(() => import("./pages/VerifyOTP"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const TermsAndConditions = lazy(() => import("./pages/TermsAndConditions"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const EmployerDashboard = lazy(() => import("./pages/EmployerDashboard"));
 const MyExperiences = lazy(() => import("./pages/MyExperiences"));
 const AddExperience = lazy(() => import("./pages/AddExperience"));
 const ViewExperience = lazy(() => import("./pages/ViewExperience"));
@@ -28,6 +29,7 @@ const EvidenceVerification = lazy(() => import("./pages/EvidenceVerification"));
 const AdminOpportunities = lazy(() => import("./pages/AdminOpportunities"));
 const AdminApplications = lazy(() => import("./pages/AdminApplications"));
 const Profile = lazy(() => import("./pages/Profile"));
+const EmployerCompanyProfile = lazy(() => import("./pages/EmployerCompanyProfile"));
 const SkillsCertifications = lazy(() => import("./pages/SkillsCertifications"));
 const FindOpportunities = lazy(() => import("./pages/FindOpportunities"));
 const Applications = lazy(() => import("./pages/Applications"));
@@ -80,23 +82,31 @@ export default function App() {
           />
           <Route path="/forbidden" element={renderPage(Forbidden)} />
           <Route element={<RequireProfilePhoto />}>
-            <Route path="/dashboard" element={renderPage(Dashboard)} />
+            <Route element={<RoleRoute profileTypes={["EMPLOYER"]} />}>
+              <Route path="/employer" element={renderPage(EmployerDashboard)} />
+              <Route path="/employer/profile" element={renderPage(EmployerCompanyProfile)} />
+              <Route path="/employer/opportunities" element={renderPage(ManageOpportunities)} />
+            </Route>
             <Route path="/profile" element={renderPage(Profile)} />
-            <Route path="/credentials" element={renderPage(SkillsCertifications)} />
-            <Route path="/opportunities" element={renderPage(FindOpportunities)} />
-            <Route path="/opportunities/saved" element={renderPage(FindOpportunities)} />
-            <Route path="/opportunities/:id" element={renderPage(OpportunityDetails)} />
-            <Route path="/applications" element={renderPage(Applications)} />
             <Route element={<RoleRoute roles={["ADMIN"]} profileTypes={["EMPLOYER"]} />}>
               <Route path="/professionals" element={renderPage(SearchProfessionals)} />
             </Route>
-            <Route path="/employer/opportunities" element={renderPage(ManageOpportunities)} />
-            <Route path="/experiences" element={renderPage(MyExperiences)} />
+
+            <Route element={<RoleRoute profileTypes={["PROFESSIONAL"]} />}>
+              <Route path="/dashboard" element={renderPage(Dashboard)} />
+              <Route path="/credentials" element={renderPage(SkillsCertifications)} />
+              <Route path="/opportunities" element={renderPage(FindOpportunities)} />
+              <Route path="/opportunities/saved" element={renderPage(FindOpportunities)} />
+              <Route path="/opportunities/:id" element={renderPage(OpportunityDetails)} />
+              <Route path="/applications" element={renderPage(Applications)} />
+            </Route>
+
             <Route element={<RoleRoute roles={["ADMIN"]} profileTypes={["PROFESSIONAL"]} />}>
+              <Route path="/experiences" element={renderPage(MyExperiences)} />
               <Route path="/experiences/new" element={renderPage(AddExperience)} />
+              <Route path="/experiences/:id" element={renderPage(ViewExperience)} />
               <Route path="/experiences/:id/edit" element={renderPage(EditExperience)} />
             </Route>
-            <Route path="/experiences/:id" element={renderPage(ViewExperience)} />
           </Route>
         </Route>
         <Route element={<ProtectedRoute role="ADMIN" />}>

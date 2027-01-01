@@ -6,7 +6,7 @@ export default function Alert({ type = "error", children }) {
   if (!children) return null;
   return (
     <div
-      role="alert"
+      role={type === "success" ? "status" : "alert"}
       className={`admin-alert admin-alert-${type} rounded-lg border px-4 py-3 text-sm ${styles[type]}`}
     >
       {children}

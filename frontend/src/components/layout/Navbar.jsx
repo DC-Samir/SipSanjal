@@ -4,11 +4,13 @@ import Button from "../ui/Button";
 import ThemeToggle from "../ui/ThemeToggle";
 import Avatar from "../ui/Avatar";
 import { useAuth } from "../../hooks/useAuth";
+import { getAuthenticatedDestination } from "../../utils/authRedirect";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const dashboardPath = user ? getAuthenticatedDestination(user) : "/";
   const isHomePage = pathname === "/";
   const landingLinks = [
     ["Why SipSanjaal", "why"],
@@ -33,7 +35,7 @@ export default function Navbar() {
         }
       >
         <Link
-          to={user ? "/dashboard" : "/"}
+          to={dashboardPath}
           className="inline-flex items-center gap-1.5 text-[13px] font-bold text-brand-600"
         >
           <span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-brand-600 text-[10px] leading-none text-white">
@@ -72,7 +74,7 @@ export default function Navbar() {
               </span>
               <Button
                 as={Link}
-                to="/dashboard"
+                to={dashboardPath}
                 variant="ghost"
                 className="min-h-8 px-2 text-[11px] sm:text-xs"
               >

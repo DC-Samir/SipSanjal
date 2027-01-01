@@ -1,4 +1,9 @@
 export default function Input({ label, id, error, className = "", ...props }) {
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [props["aria-describedby"], errorId]
+    .filter(Boolean)
+    .join(" ") || undefined;
+
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium text-slate-700">
@@ -13,9 +18,10 @@ focus:border-brand-600 focus:ring-2 focus:ring-brand-100 ${
           error ? "border-red-500" : "border-slate-300"
         } ${className}`}
         {...props}
+        aria-describedby={describedBy}
       />
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p id={errorId} className="text-sm text-red-600">{error}</p>}
     </div> 
   );
 }

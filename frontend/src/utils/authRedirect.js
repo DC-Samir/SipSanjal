@@ -12,19 +12,25 @@ export function getAuthenticatedDestination(user, fromPath) {
     !fromPath.startsWith("//") &&
     fromPath !== "/login" &&
     !isAdminPath;
-
-  if (user?.role === "USER" && isSafeLocalPath) {
-    return fromPath;
-  }
-
-  if (
-    user?.role === "USER" &&
-    user.profile_type === "PROFESSIONAL"
-  ) {
-    return "/dashboard";
-  }
+  const isEmployerPath =
+    typeof fromPath === "string" &&
+    (fromPath === "/employer" || fromPath.startsWith("/employer/"));
 
   if (user?.role === "USER" && user.profile_type === "EMPLOYER") {
+    if (
+      isSafeLocalPath &&
+      (fromPath === "/profile" ||
+        fromPath === "/professionals" ||
+        fromPath === "/employer" ||
+        fromPath.startsWith("/employer/"))
+    ) {
+      return fromPath;
+    }
+    return "/employer";
+  }
+
+  if (user?.role === "USER" && user.profile_type === "PROFESSIONAL") {
+    if (isSafeLocalPath && !isEmployerPath) return fromPath;
     return "/dashboard";
   }
 
