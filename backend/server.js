@@ -15,6 +15,7 @@ import profileRoutes from "./src/routes/profileRoutes.js";
 import credentialRoutes from "./src/routes/credentialRoutes.js";
 import savedOpportunityRoutes from "./src/routes/savedOpportunityRoutes.js";
 import professionalDirectoryRoutes from "./src/routes/professionalDirectoryRoutes.js";
+import employerProfileRoutes from "./src/routes/employerProfileRoutes.js";
 import cors from "cors";
 
 const app = express();
@@ -66,6 +67,7 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/credentials", credentialRoutes);
 app.use("/api/saved-opportunities", savedOpportunityRoutes);
 app.use("/api/professionals", professionalDirectoryRoutes);
+app.use("/api/employer", employerProfileRoutes);
 
 app.use("/api/opportunities", opportunityRoutes);
 app.use("/api/applications", applicationRoutes);
